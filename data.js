@@ -14,7 +14,7 @@
       brand: 'NovaSkill',
       periodLabel: 'Июнь — август 2026',
       sources: 'CRM, телефония, платформа курса',
-      fictionalNote: 'Все данные вымышлены. Внешних данных нет.'
+      footerNote: 'Июнь — август 2026. Данные CRM, телефонии и\u00A0платформы курса смоделированы для\u00A0NovaSkill'
     }),
 
     flow: Object.freeze({
@@ -136,6 +136,26 @@
     return median.hours + '\u00A0ч ' + median.minutes + '\u00A0мин';
   }
 
+  function formatHoursMinutes(hoursDecimal) {
+    const totalMinutes = Math.round(hoursDecimal * 60);
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (minutes === 0) {
+      return hours + '\u00A0ч';
+    }
+    return hours + '\u00A0ч ' + minutes + '\u00A0мин';
+  }
+
+  function pluralizeRuHours(value) {
+    const abs = Math.abs(Math.round(value));
+    const mod100 = abs % 100;
+    const mod10 = abs % 10;
+    if (mod100 >= 11 && mod100 <= 14) return 'часов';
+    if (mod10 === 1) return 'час';
+    if (mod10 >= 2 && mod10 <= 4) return 'часа';
+    return 'часов';
+  }
+
   function getMonthById(monthId) {
     const found = SOURCE_DATA.flow.months.find(function (m) {
       return m.id === monthId;
@@ -233,20 +253,43 @@
     const exactRequiredManagers = s.dailyUsefulHoursRequired / s.usefulHoursPerShift;
     const hoursPerManager = s.dailyUsefulHoursRequired / shiftSize;
     const capacityHours = s.usefulHoursPerShift * shiftSize;
+    const maxCapacityHours = s.usefulHoursPerShift * s.maxShiftSize;
     const balanceHours = capacityHours - s.dailyUsefulHoursRequired;
 
     let statusKey = 'balance';
     let statusLabel = 'Баланс';
-    let statusSummary = 'Смена закрывает суточную норму 48 полезн. ч с минимальным запасом 1 ч.';
+    let statusSummary = 'Семь менеджеров справятся за\u00A0смену. Останется один час на\u00A0всю команду.';
     if (shiftSize < baselineShiftSize) {
       statusKey = 'deficit';
       statusLabel = 'Дефицит';
-      statusSummary = 'Не хватает ' + Math.abs(balanceHours) + '\u00A0ч в сутки — очередь будет накапливаться.';
+      statusSummary =
+        'Не\u00A0хватает ' +
+        Math.abs(balanceHours) +
+        '\u00A0' +
+        pluralizeRuHours(balanceHours) +
+        ' за\u00A0смену\u00A0— очередь будет расти.';
     } else if (shiftSize > baselineShiftSize) {
       statusKey = 'reserve';
       statusLabel = 'Резерв';
-      statusSummary = 'Смена даёт запас ' + balanceHours + '\u00A0ч в сутки сверх текущей нормы 48 ч.';
+      statusSummary =
+        'Останется ' +
+        balanceHours +
+        '\u00A0' +
+        pluralizeRuHours(balanceHours) +
+        ' запаса на\u00A0всю команду.';
     }
+
+    const capacityBarResult =
+      balanceHours < 0
+        ? capacityHours + ' из\u00A0' + s.dailyUsefulHoursRequired + '\u00A0ч'
+        : capacityHours + '\u00A0ч при\u00A0норме ' + s.dailyUsefulHoursRequired;
+    const capacityBarTargetPct = (s.dailyUsefulHoursRequired / maxCapacityHours) * 100;
+    const capacityBarCoveredPct =
+      (Math.min(capacityHours, s.dailyUsefulHoursRequired) / maxCapacityHours) * 100;
+    const capacityBarDeficitPct =
+      balanceHours < 0 ? (Math.abs(balanceHours) / maxCapacityHours) * 100 : 0;
+    const capacityBarReservePct =
+      balanceHours > 0 ? (balanceHours / maxCapacityHours) * 100 : 0;
 
     const weeklyPersonShifts = shiftSize * s.daysPerWeek;
     const headcount6x1Exact = weeklyPersonShifts / s.shiftsPerWeek6x1;
@@ -268,11 +311,18 @@
       usefulHoursPerShift: s.usefulHoursPerShift,
       exactRequiredManagers: exactRequiredManagers,
       hoursPerManager: hoursPerManager,
+      hoursPerManagerHM: formatHoursMinutes(hoursPerManager),
       hoursPerManagerFormatted: formatRuNumber(hoursPerManager, 2) + '\u00A0ч',
       capacityHours: capacityHours,
+      maxCapacityHours: maxCapacityHours,
+      capacityBarResult: capacityBarResult,
+      capacityBarTargetPct: capacityBarTargetPct,
+      capacityBarCoveredPct: capacityBarCoveredPct,
+      capacityBarDeficitPct: capacityBarDeficitPct,
+      capacityBarReservePct: capacityBarReservePct,
       balanceHours: balanceHours,
       balanceHoursFormatted: formatSignedHours(balanceHours),
-      balanceLabel: balanceHours < 0 ? 'Нехватка в сутки' : 'Запас в сутки',
+      balanceLabel: balanceHours < 0 ? 'Нехватка за\u00A0смену' : 'Запас за\u00A0смену',
       statusKey: statusKey,
       statusLabel: statusLabel,
       statusSummary: statusSummary,
@@ -307,6 +357,8 @@
     formatRuNumber: formatRuNumber,
     formatSignedHours: formatSignedHours,
     formatMedianTouch: formatMedianTouch,
+    formatHoursMinutes: formatHoursMinutes,
+    pluralizeRuHours: pluralizeRuHours,
     getMonthById: getMonthById,
     calculateFlowMetrics: calculateFlowMetrics,
     calculateFunnelMetrics: calculateFunnelMetrics,

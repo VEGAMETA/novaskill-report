@@ -13,6 +13,8 @@
     shiftSize: Data.getBaselineShiftSize()
   };
 
+  var lastFlowChartWidth = 0;
+
   function setTextByBind(bindKey, text) {
     var nodes = document.querySelectorAll('[data-bind="' + bindKey + '"]');
     for (var i = 0; i < nodes.length; i++) {
@@ -26,13 +28,10 @@
 
     // Header & Footer metadata
     setTextByBind('period-label', SOURCE.meta.periodLabel);
-    setTextByBind('footer-period', SOURCE.meta.periodLabel);
-    setTextByBind('footer-sources', SOURCE.meta.sources);
-    setTextByBind('footer-fictional', SOURCE.meta.fictionalNote);
+    setTextByBind('footer-note', SOURCE.meta.footerNote);
 
     // Hero copy & fixed baseline KPIs (never mutated by interactive states)
     setTextByBind('hero-evening-share', SOURCE.response.eveningContactsSharePct + '\u00A0%');
-    setTextByBind('hero-evening-window', SOURCE.response.eveningWindow);
     setTextByBind('kpi-warm-growth', baseline.warmGrowthFormatted);
     setTextByBind('kpi-median-touch', baseline.medianFirstTouchFormatted);
     setTextByBind('kpi-baseline-shift', String(baseline.baselineShiftSize));
@@ -42,11 +41,8 @@
     setTextByBind('launch-avg', SOURCE.flow.launches.avgContactsPerDay + '\u00A0контактов');
     setTextByBind('launch-max', SOURCE.flow.launches.maxContactsPerDay + '\u00A0контактов');
     setTextByBind('launch-max-hot', SOURCE.flow.launches.maxHotPerDay + '\u00A0заявок');
-    setTextByBind('launch-peak-days', SOURCE.flow.launches.typicalPeakDays + '\u00A0дня');
 
     // Response & Contractor
-    setTextByBind('resp-evening-share', SOURCE.response.eveningContactsSharePct + '\u00A0%');
-    setTextByBind('resp-evening-window', SOURCE.response.eveningWindow);
     setTextByBind('resp-auto-share', SOURCE.response.autoReplyFirstPct + '\u00A0%');
     setTextByBind('resp-median', baseline.medianFirstTouchFormatted);
     setTextByBind('resp-15m', SOURCE.response.cumulativeWithin15MinPct + '\u00A0%');
@@ -95,16 +91,25 @@
     if (warmMonthEl) warmMonthEl.textContent = selected.prepositional;
     if (hotMonthEl) hotMonthEl.textContent = selected.prepositional;
 
-    // Render SVG paired column chart (common zero 0..200, direct labels without hover, never stacked)
+    // Render SVG paired column chart (scale 0..200, direct labels without hover, never stacked)
+    // Dynamic viewBox tracks container CSS width so text stays 13-15 px across all viewports
     var container = document.getElementById('flow-chart-container');
     if (!container) return;
 
-    var width = 680;
-    var height = 276;
-    var padLeft = 40;
-    var padRight = 16;
-    var padTop = 28;
-    var padBottom = 46;
+    var rawWidth = container.getBoundingClientRect().width || container.clientWidth || 0;
+    var width = rawWidth > 0 ? Math.max(260, Math.round(rawWidth)) : 560;
+    lastFlowChartWidth = width;
+
+    var isCompact = width < 440;
+    var height = Math.round(Math.max(232, Math.min(296, 200 + width * 0.12)));
+    var tickFontSize = 13;
+    var valueFontSize = isCompact ? 14 : 15;
+    var monthFontSize = isCompact ? 14 : 15;
+    var tickGap = isCompact ? 8 : 10;
+    var padLeft = isCompact ? 42 : 46;
+    var padRight = isCompact ? 14 : 18;
+    var padTop = isCompact ? 28 : 30;
+    var padBottom = isCompact ? 44 : 46;
     var plotWidth = width - padLeft - padRight;
     var plotHeight = height - padTop - padBottom;
     var baselineY = padTop + plotHeight;
@@ -114,7 +119,7 @@
     var svgParts = [];
     svgParts.push(
       '<svg class="flow-chart" viewBox="0 0 ' + width + ' ' + height +
-      '" role="img" aria-label="Столбчатый график среднего ежедневного потока по месяцам (общий ноль, шкала 0–' +
+      '" role="img" aria-label="Столбчатый график среднего ежедневного потока по месяцам (шкала 0–' +
       yMax + ', тёплые и горячие раздельно)">'
     );
 
@@ -129,15 +134,19 @@
         '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" />'
       );
       svgParts.push(
-        '<text x="' + (padLeft - 10) + '" y="' + (y + 4).toFixed(1) +
-        '" text-anchor="end" font-size="12" fill="#595D5A" font-family="Golos Text, sans-serif">' +
+        '<text x="' + (padLeft - tickGap) + '" y="' + (y + 4.5).toFixed(1) +
+        '" text-anchor="end" font-size="' + tickFontSize + '" fill="#595D5A" font-family="Golos Text, sans-serif">' +
         tickVal + '</text>'
       );
     }
 
     var groupWidth = plotWidth / metrics.monthsWithDerived.length;
-    var barWidth = 44;
-    var barGap = 10;
+    var barGap = Math.max(7, Math.min(12, Math.round(groupWidth * 0.08)));
+    var barWidth = Math.max(26, Math.min(54, Math.round(groupWidth * 0.28)));
+    var hitInset = Math.max(4, Math.min(8, Math.round(groupWidth * 0.05)));
+    var underlineWidth = Math.max(38, Math.min(52, Math.round(barWidth * 1.15)));
+    var monthLabelOffsetY = isCompact ? 24 : 26;
+    var underlineOffsetY = isCompact ? 33 : 35;
 
     for (var m = 0; m < metrics.monthsWithDerived.length; m++) {
       var item = metrics.monthsWithDerived[m];
@@ -161,8 +170,8 @@
 
       // Transparent hit area for clicking month directly on chart
       svgParts.push(
-        '<rect x="' + (padLeft + groupWidth * m + 6).toFixed(1) + '" y="' + padTop +
-        '" width="' + (groupWidth - 12).toFixed(1) + '" height="' + (plotHeight + padBottom) +
+        '<rect x="' + (padLeft + groupWidth * m + hitInset).toFixed(1) + '" y="' + padTop +
+        '" width="' + (groupWidth - hitInset * 2).toFixed(1) + '" height="' + (plotHeight + padBottom) +
         '" fill="transparent" />'
       );
 
@@ -174,7 +183,7 @@
       );
       svgParts.push(
         '<text x="' + (warmX + barWidth / 2).toFixed(1) + '" y="' + (warmY - 8).toFixed(1) +
-        '" text-anchor="middle" font-size="14" font-weight="' + labelWeight +
+        '" text-anchor="middle" font-size="' + valueFontSize + '" font-weight="' + labelWeight +
         '" fill="' + warmLabelColor + '" font-family="Golos Text, sans-serif">' +
         item.warmPerDay + '</text>'
       );
@@ -187,23 +196,23 @@
       );
       svgParts.push(
         '<text x="' + (hotX + barWidth / 2).toFixed(1) + '" y="' + (hotY - 8).toFixed(1) +
-        '" text-anchor="middle" font-size="14" font-weight="' + labelWeight +
+        '" text-anchor="middle" font-size="' + valueFontSize + '" font-weight="' + labelWeight +
         '" fill="' + hotLabelColor + '" font-family="Golos Text, sans-serif">' +
         item.hotPerDay + '</text>'
       );
 
       // Month label + active indicator underline
       svgParts.push(
-        '<text x="' + centerX.toFixed(1) + '" y="' + (baselineY + 24).toFixed(1) +
-        '" text-anchor="middle" font-size="14" font-weight="' + (item.isSelected ? '700' : '500') +
+        '<text x="' + centerX.toFixed(1) + '" y="' + (baselineY + monthLabelOffsetY).toFixed(1) +
+        '" text-anchor="middle" font-size="' + monthFontSize + '" font-weight="' + (item.isSelected ? '700' : '500') +
         '" fill="' + monthColor + '" font-family="Golos Text, sans-serif">' +
         item.label + '</text>'
       );
 
       if (item.isSelected) {
         svgParts.push(
-          '<rect x="' + (centerX - 24).toFixed(1) + '" y="' + (baselineY + 32).toFixed(1) +
-          '" width="48" height="2.5" fill="#FF5126" />'
+          '<rect x="' + (centerX - underlineWidth / 2).toFixed(1) + '" y="' + (baselineY + underlineOffsetY).toFixed(1) +
+          '" width="' + underlineWidth + '" height="2.5" fill="#FF5126" />'
         );
       }
 
@@ -231,11 +240,6 @@
       barsRoot.setAttribute('data-cohort', active.id);
     }
 
-    var captionEl = document.getElementById('funnel-cohort-caption');
-    if (captionEl) {
-      captionEl.textContent = 'База: 100 · ' + active.label.toLowerCase();
-    }
-
     for (var s = 0; s < metrics.stages.length; s++) {
       var stage = metrics.stages[s];
       var valEl = document.getElementById('funnel-val-' + stage.id);
@@ -250,22 +254,32 @@
     var limits = SOURCE.staffing;
 
     var slider = document.getElementById('staffing-slider');
+    var sliderWrap = document.getElementById('slider-wrap');
+    var selectedValueEl = document.getElementById('staffing-selected-value');
     var minusBtn = document.getElementById('staffing-minus');
     var plusBtn = document.getElementById('staffing-plus');
     var resetBtn = document.getElementById('staffing-reset');
     var statusEl = document.getElementById('staffing-status');
     var summaryEl = document.getElementById('staffing-summary');
 
+    var progress = (calc.shiftSize - limits.minShiftSize) / (limits.maxShiftSize - limits.minShiftSize);
+    if (sliderWrap) {
+      sliderWrap.style.setProperty('--slider-progress', progress.toFixed(6));
+    }
+    if (selectedValueEl) {
+      selectedValueEl.textContent = String(calc.shiftSize);
+    }
+
     if (slider) {
       slider.value = String(calc.shiftSize);
       slider.setAttribute('aria-valuenow', String(calc.shiftSize));
-      slider.setAttribute('aria-valuetext', calc.shiftSize + ' человек в смене — ' + calc.statusLabel);
+      slider.setAttribute('aria-valuetext', calc.shiftSize + ' менеджеров в смене — ' + calc.statusLabel);
     }
     if (minusBtn) minusBtn.disabled = calc.shiftSize <= limits.minShiftSize;
     if (plusBtn) plusBtn.disabled = calc.shiftSize >= limits.maxShiftSize;
     if (resetBtn) {
       resetBtn.disabled = calc.isBaseline;
-      resetBtn.textContent = calc.isBaseline ? 'База (' + calc.baselineShiftSize + ')' : 'Сбросить к базе (' + calc.baselineShiftSize + ')';
+      resetBtn.textContent = calc.isBaseline ? 'База (' + calc.baselineShiftSize + ')' : 'Сбросить к\u00A0' + calc.baselineShiftSize;
     }
 
     if (statusEl) {
@@ -295,11 +309,16 @@
     var balanceFormulaEl = document.getElementById('st-balance-formula');
 
     if (shiftSizeEl) shiftSizeEl.textContent = calc.shiftSize + '\u00A0чел.';
-    if (shiftFormulaEl) shiftFormulaEl.textContent = 'n = ' + calc.shiftSize;
-    if (hoursEl) hoursEl.textContent = calc.hoursPerManagerFormatted;
-    if (hoursFormulaEl) hoursFormulaEl.textContent = calc.dailyUsefulHoursRequired + ' / ' + calc.shiftSize + ' ч в сутки';
+    if (shiftFormulaEl) shiftFormulaEl.textContent = calc.isBaseline ? 'базовый расчёт' : 'выбранный состав';
+    if (hoursEl) hoursEl.textContent = calc.hoursPerManagerHM;
+    if (hoursFormulaEl) {
+      hoursFormulaEl.textContent =
+        calc.hoursPerManagerFormatted + ' · ' + calc.dailyUsefulHoursRequired + ' / ' + calc.shiftSize;
+    }
     if (capacityEl) capacityEl.textContent = calc.capacityHours + '\u00A0ч';
-    if (capacityFormulaEl) capacityFormulaEl.textContent = calc.usefulHoursPerShift + ' × ' + calc.shiftSize + ' полезн. ч';
+    if (capacityFormulaEl) {
+      capacityFormulaEl.textContent = calc.usefulHoursPerShift + ' × ' + calc.shiftSize + '\u00A0ч за\u00A0смену';
+    }
     if (balanceLabelEl) balanceLabelEl.textContent = calc.balanceLabel;
     if (balanceEl) {
       balanceEl.textContent = calc.balanceHoursFormatted;
@@ -307,7 +326,37 @@
       balanceEl.classList.toggle('is-reserve', calc.statusKey === 'reserve');
     }
     if (balanceFormulaEl) {
-      balanceFormulaEl.textContent = calc.capacityHours + ' \u2212 ' + calc.dailyUsefulHoursRequired + ' ч';
+      balanceFormulaEl.textContent = calc.capacityHours + ' \u2212 ' + calc.dailyUsefulHoursRequired + '\u00A0ч';
+    }
+
+    // Capacity hours chart (0..84 with 48h need marker)
+    var capChart = document.getElementById('capacity-chart');
+    var capResult = document.getElementById('capacity-chart-result');
+    var capBar = document.getElementById('capacity-bar');
+    var capCovered = document.getElementById('cap-seg-covered');
+    var capDeficit = document.getElementById('cap-seg-deficit');
+    var capReserve = document.getElementById('cap-seg-reserve');
+    var capTarget = document.getElementById('cap-target-marker');
+
+    if (capChart) capChart.setAttribute('data-status', calc.statusKey);
+    if (capResult) capResult.textContent = calc.capacityBarResult;
+    if (capBar) {
+      capBar.setAttribute(
+        'aria-label',
+        'Часов за смену: ' + calc.capacityBarResult + ' по шкале 0–' + calc.maxCapacityHours
+      );
+    }
+    if (capCovered) capCovered.style.width = calc.capacityBarCoveredPct.toFixed(4) + '%';
+    if (capDeficit) {
+      capDeficit.style.left = calc.capacityBarCoveredPct.toFixed(4) + '%';
+      capDeficit.style.width = calc.capacityBarDeficitPct.toFixed(4) + '%';
+    }
+    if (capReserve) {
+      capReserve.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
+      capReserve.style.width = calc.capacityBarReservePct.toFixed(4) + '%';
+    }
+    if (capTarget) {
+      capTarget.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
     }
 
     // Headcount breakdown table
@@ -364,7 +413,7 @@
       });
     }
 
-    // Allow clicking chart month column directly
+    // Allow clicking chart month column directly & keep SVG viewBox synced with container width
     var flowChartContainer = document.getElementById('flow-chart-container');
     if (flowChartContainer) {
       flowChartContainer.addEventListener('click', function (e) {
@@ -373,6 +422,22 @@
         state.monthId = group.getAttribute('data-chart-month');
         renderFlow();
       });
+
+      var handleFlowResize = function () {
+        var rawW = flowChartContainer.getBoundingClientRect().width || flowChartContainer.clientWidth || 0;
+        if (rawW <= 0) return;
+        var nextW = Math.max(260, Math.round(rawW));
+        if (nextW !== lastFlowChartWidth) {
+          renderFlow();
+        }
+      };
+
+      if (typeof window.ResizeObserver === 'function') {
+        var flowResizeObserver = new window.ResizeObserver(handleFlowResize);
+        flowResizeObserver.observe(flowChartContainer);
+      } else {
+        window.addEventListener('resize', handleFlowResize);
+      }
     }
 
     // 2. Funnel cohort switcher (click + arrow-key navigation)
