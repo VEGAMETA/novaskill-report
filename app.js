@@ -65,7 +65,8 @@
     setTextByBind('funnel-multiplier', funnel.paymentMultiplierFormatted + '×');
   }
 
-  function renderFlow() {
+  function renderFlow(options) {
+    var opts = options || {};
     var metrics = Data.calculateFlowMetrics(state.monthId);
     var selected = metrics.selectedMonth;
 
@@ -96,6 +97,15 @@
     var container = document.getElementById('flow-chart-container');
     if (!container) return;
 
+    var prevActive = document.activeElement;
+    var preserveChartFocusMonth = opts.focusChartMonth || (
+      prevActive &&
+      container.contains(prevActive) &&
+      prevActive.getAttribute
+        ? prevActive.getAttribute('data-chart-month')
+        : null
+    );
+
     var rawWidth = container.getBoundingClientRect().width || container.clientWidth || 0;
     var width = rawWidth > 0 ? Math.max(260, Math.round(rawWidth)) : 560;
     lastFlowChartWidth = width;
@@ -119,7 +129,7 @@
     var svgParts = [];
     svgParts.push(
       '<svg class="flow-chart" viewBox="0 0 ' + width + ' ' + height +
-      '" role="img" aria-label="Столбчатый график среднего ежедневного потока по месяцам (шкала 0–' +
+      '" role="group" aria-label="Столбчатый график среднего ежедневного потока по месяцам (шкала 0–' +
       yMax + ', тёплые и горячие раздельно)">'
     );
 
@@ -166,7 +176,15 @@
       var hotLabelColor = item.isSelected ? '#8F2F16' : '#73534A';
       var monthColor = item.isSelected ? '#191B1A' : '#595D5A';
 
-      svgParts.push('<g class="flow-chart__group" data-chart-month="' + item.id + '">');
+      var groupTabIndex = item.isSelected ? '0' : '-1';
+      var groupAriaLabel =
+        item.label + ': ' + item.warmPerDay + ' тёплых и ' + item.hotPerDay + ' горячих в день';
+      svgParts.push(
+        '<g class="flow-chart__group" data-chart-month="' + item.id +
+        '" role="button" tabindex="' + groupTabIndex +
+        '" aria-pressed="' + (item.isSelected ? 'true' : 'false') +
+        '" aria-label="' + groupAriaLabel + '">'
+      );
 
       // Transparent hit area for clicking month directly on chart
       svgParts.push(
@@ -221,6 +239,13 @@
 
     svgParts.push('</svg>');
     container.innerHTML = svgParts.join('');
+
+    if (preserveChartFocusMonth) {
+      var focusTarget = container.querySelector('[data-chart-month="' + preserveChartFocusMonth + '"]');
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        focusTarget.focus({ preventScroll: true });
+      }
+    }
   }
 
   function renderFunnel() {
@@ -275,11 +300,20 @@
       slider.setAttribute('aria-valuenow', String(calc.shiftSize));
       slider.setAttribute('aria-valuetext', calc.shiftSize + ' менеджеров в смене — ' + calc.statusLabel);
     }
+    var shouldMoveFocusToSlider =
+      (minusBtn && document.activeElement === minusBtn && calc.shiftSize <= limits.minShiftSize) ||
+      (plusBtn && document.activeElement === plusBtn && calc.shiftSize >= limits.maxShiftSize) ||
+      (resetBtn && document.activeElement === resetBtn && calc.isBaseline);
+
     if (minusBtn) minusBtn.disabled = calc.shiftSize <= limits.minShiftSize;
     if (plusBtn) plusBtn.disabled = calc.shiftSize >= limits.maxShiftSize;
     if (resetBtn) {
       resetBtn.disabled = calc.isBaseline;
       resetBtn.textContent = calc.isBaseline ? 'База (' + calc.baselineShiftSize + ')' : 'Сбросить к\u00A0' + calc.baselineShiftSize;
+    }
+
+    if (shouldMoveFocusToSlider && slider && typeof slider.focus === 'function') {
+      slider.focus({ preventScroll: true });
     }
 
     if (statusEl) {
@@ -413,14 +447,35 @@
       });
     }
 
-    // Allow clicking chart month column directly & keep SVG viewBox synced with container width
+    // Allow clicking & keyboard navigation on chart month columns; keep SVG viewBox synced with container width
     var flowChartContainer = document.getElementById('flow-chart-container');
     if (flowChartContainer) {
       flowChartContainer.addEventListener('click', function (e) {
         var group = e.target.closest('[data-chart-month]');
         if (!group) return;
         state.monthId = group.getAttribute('data-chart-month');
-        renderFlow();
+        renderFlow({ focusChartMonth: state.monthId });
+      });
+
+      flowChartContainer.addEventListener('keydown', function (e) {
+        var group = e.target.closest('[data-chart-month]');
+        if (!group) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          state.monthId = group.getAttribute('data-chart-month');
+          renderFlow({ focusChartMonth: state.monthId });
+          return;
+        }
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        var groups = Array.prototype.slice.call(flowChartContainer.querySelectorAll('[data-chart-month]'));
+        var idx = groups.indexOf(group);
+        if (idx === -1) return;
+        e.preventDefault();
+        var nextIdx = e.key === 'ArrowRight'
+          ? (idx + 1) % groups.length
+          : (idx - 1 + groups.length) % groups.length;
+        state.monthId = groups[nextIdx].getAttribute('data-chart-month');
+        renderFlow({ focusChartMonth: state.monthId });
       });
 
       var handleFlowResize = function () {

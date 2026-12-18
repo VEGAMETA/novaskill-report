@@ -234,18 +234,20 @@ a {
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: 18px;
 }
 
 .site-nav__link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted-strong);
   text-decoration: none;
-  padding-inline: 2px;
+  padding-inline: 4px;
   border-bottom: 1.5px solid transparent;
   transition: color 140ms ease, border-color 140ms ease;
 }
@@ -677,6 +679,11 @@ a {
 
 .flow-chart__group {
   cursor: pointer;
+}
+
+.flow-chart__group:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 2px;
 }
 
 .flow-launches {
