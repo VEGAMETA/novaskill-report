@@ -13,7 +13,7 @@
     shiftSize: Data.getBaselineShiftSize()
   };
 
-  var lastFlowChartWidth = 0;
+  var lastFlowPanelWidth = 0;
 
   function setTextByBind(bindKey, text) {
     var nodes = document.querySelectorAll('[data-bind="' + bindKey + '"]');
@@ -22,36 +22,93 @@
     }
   }
 
+  function renderHeroDonut() {
+    var share = SOURCE.response.eveningContactsSharePct;
+    var radius = 52;
+    var circumference = 2 * Math.PI * radius;
+    var arcLen = (share / 100) * circumference;
+
+    var arcEl = document.getElementById('hero-donut-arc');
+    if (arcEl) {
+      arcEl.setAttribute('stroke-dasharray', arcLen.toFixed(2) + ' ' + circumference.toFixed(2));
+    }
+
+    var donutEl = document.getElementById('hero-donut');
+    if (donutEl) {
+      donutEl.setAttribute(
+        'aria-label',
+        share + ' % контактов приходят с ' + SOURCE.response.eveningWindow
+      );
+    }
+
+    setTextByBind('hero-donut-share', share + '\u00A0%');
+  }
+
+  function renderResponseDotMatrix() {
+    var container = document.getElementById('resp-dot-matrix');
+    if (!container) return;
+
+    var fast = SOURCE.response.cumulativeWithin15MinPct;
+    var within3h = SOURCE.response.cumulativeWithin3WorkHoursPct;
+
+    container.setAttribute(
+      'aria-label',
+      'Из 100 клиентов ' + fast + ' получают ответ за 15 минут, ' + within3h + ' — за 3 рабочих часа, включая этих ' + fast
+    );
+
+    var parts = [
+      '<svg class="dot-matrix__svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false">'
+    ];
+    for (var i = 0; i < 100; i++) {
+      var col = i % 10;
+      var row = Math.floor(i / 10);
+      var cx = col * 20 + 10;
+      var cy = row * 20 + 10;
+      var fill = '#DFDCD1';
+      if (i < fast) {
+        fill = '#FF5126';
+      } else if (i < within3h) {
+        fill = '#191B1A';
+      }
+      parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="6.8" fill="' + fill + '"/>');
+    }
+    parts.push('</svg>');
+    container.innerHTML = parts.join('');
+  }
+
   function hydrateStaticAndBaseline() {
     var baseline = Data.getBaselineKpis();
+    var flow = Data.calculateFlowMetrics(state.monthId);
     var funnel = Data.calculateFunnelMetrics(state.cohortId);
 
     // Header & Footer metadata
     setTextByBind('period-label', SOURCE.meta.periodLabel);
     setTextByBind('footer-note', SOURCE.meta.footerNote);
 
-    // Hero copy & fixed baseline KPIs (never mutated by interactive states)
+    // Hero copy, donut & fixed baseline KPIs (never mutated by interactive states)
     setTextByBind('hero-evening-share', SOURCE.response.eveningContactsSharePct + '\u00A0%');
+    setTextByBind('pilot-weeks', String(SOURCE.recommendation.pilotWeeks));
     setTextByBind('kpi-warm-growth', baseline.warmGrowthFormatted);
     setTextByBind('kpi-median-touch', baseline.medianFirstTouchFormatted);
     setTextByBind('kpi-baseline-shift', String(baseline.baselineShiftSize));
     setTextByBind('kpi-baseline-headcount', String(baseline.baselineHeadcountWithReserve));
+    renderHeroDonut();
+
+    // Flow summer growth badges
+    setTextByBind('flow-warm-growth', '+' + flow.warmGrowthSummerPct + '\u00A0% за\u00A0лето');
+    setTextByBind('flow-hot-growth', '+' + flow.hotGrowthSummerPct + '\u00A0% за\u00A0лето');
 
     // Launches (separate from daily averages)
-    setTextByBind('launch-avg', SOURCE.flow.launches.avgContactsPerDay + '\u00A0контактов');
-    setTextByBind('launch-max', SOURCE.flow.launches.maxContactsPerDay + '\u00A0контактов');
-    setTextByBind('launch-max-hot', SOURCE.flow.launches.maxHotPerDay + '\u00A0заявок');
+    setTextByBind('launch-avg', String(SOURCE.flow.launches.avgContactsPerDay));
+    setTextByBind('launch-max', String(SOURCE.flow.launches.maxContactsPerDay));
+    setTextByBind('launch-max-hot', String(SOURCE.flow.launches.maxHotPerDay));
 
-    // Response & Contractor
+    // Response dot matrix & contractor
     setTextByBind('resp-auto-share', SOURCE.response.autoReplyFirstPct + '\u00A0%');
     setTextByBind('resp-median', baseline.medianFirstTouchFormatted);
     setTextByBind('resp-15m', SOURCE.response.cumulativeWithin15MinPct + '\u00A0%');
     setTextByBind('resp-3h', SOURCE.response.cumulativeWithin3WorkHoursPct + '\u00A0%');
-
-    var bar15m = document.getElementById('resp-bar-15m');
-    var bar3h = document.getElementById('resp-bar-3h');
-    if (bar15m) bar15m.style.width = SOURCE.response.cumulativeWithin15MinPct + '%';
-    if (bar3h) bar3h.style.width = SOURCE.response.cumulativeWithin3WorkHoursPct + '%';
+    renderResponseDotMatrix();
 
     var c = SOURCE.response.contractor;
     setTextByBind('contractor-headcount', c.headcount + '\u00A0чел.');
@@ -63,6 +120,133 @@
 
     // Funnel derived multiplier
     setTextByBind('funnel-multiplier', funnel.paymentMultiplierFormatted + '×');
+
+    // Recommendation timeline labels
+    var pilotLabel = document.getElementById('timeline-pilot-label');
+    var waitLabel = document.getElementById('timeline-wait-label');
+    if (pilotLabel) pilotLabel.textContent = SOURCE.recommendation.pilotWeeks + '\u00A0недели пилота';
+    if (waitLabel) waitLabel.textContent = SOURCE.recommendation.maturationDays + '\u00A0дней';
+  }
+
+  function buildFlowPanelSvg(config) {
+    var months = config.months;
+    var width = config.width;
+    var yMax = config.yMax;
+    var ticks = config.ticks;
+    var seriesKey = config.seriesKey;
+    var isHot = seriesKey === 'hot';
+
+    var isCompact = width < 320;
+    var height = isCompact ? 186 : 198;
+    var tickFontSize = 12;
+    var valueFontSize = isCompact ? 14 : 15;
+    var monthFontSize = isCompact ? 13 : 14;
+    var padLeft = isHot ? 30 : 38;
+    var padRight = 10;
+    var padTop = 26;
+    var padBottom = 38;
+    var plotWidth = width - padLeft - padRight;
+    var plotHeight = height - padTop - padBottom;
+    var baselineY = padTop + plotHeight;
+
+    var parts = [];
+    parts.push(
+      '<svg class="flow-chart" viewBox="0 0 ' + width + ' ' + height +
+      '" role="group" aria-label="' + config.ariaLabel + '">'
+    );
+
+    // Subtle Y ticks from common zero
+    for (var t = 0; t < ticks.length; t++) {
+      var tickVal = ticks[t];
+      var y = baselineY - (tickVal / yMax) * plotHeight;
+      var stroke = tickVal === 0 ? '#191B1A' : '#E3DFD4';
+      var strokeWidth = tickVal === 0 ? '1.25' : '1';
+      parts.push(
+        '<line x1="' + padLeft + '" y1="' + y.toFixed(1) + '" x2="' + (width - padRight) + '" y2="' + y.toFixed(1) +
+        '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" />'
+      );
+      parts.push(
+        '<text x="' + (padLeft - 8) + '" y="' + (y + 4).toFixed(1) +
+        '" text-anchor="end" font-size="' + tickFontSize + '" fill="#595D5A" font-family="Golos Text, sans-serif">' +
+        tickVal + '</text>'
+      );
+    }
+
+    var groupWidth = plotWidth / months.length;
+    var barWidth = Math.max(36, Math.min(68, Math.round(groupWidth * 0.56)));
+    var underlineWidth = Math.max(34, Math.min(48, Math.round(barWidth * 0.82)));
+
+    for (var m = 0; m < months.length; m++) {
+      var item = months[m];
+      var val = isHot ? item.hotPerDay : item.warmPerDay;
+      var centerX = padLeft + groupWidth * (m + 0.5);
+      var barX = centerX - barWidth / 2;
+      var barH = (val / yMax) * plotHeight;
+      var barY = baselineY - barH;
+
+      var fill = item.isSelected
+        ? (isHot ? '#FF5126' : '#3D423F')
+        : '#D6D2C6';
+      var valueColor = item.isSelected
+        ? (isHot ? '#8F2F16' : '#191B1A')
+        : '#595D5A';
+      var monthColor = item.isSelected ? '#191B1A' : '#595D5A';
+      var weight = item.isSelected ? '700' : '600';
+      var tabIndex = item.isSelected ? '0' : '-1';
+      var unitLabel = isHot ? 'горячих заявок' : 'тёплых контактов';
+      var ariaLabel = item.label + ': ' + val + ' ' + unitLabel + ' в день';
+
+      parts.push(
+        '<g class="flow-chart__group" data-chart-month="' + item.id +
+        '" data-chart-panel="' + seriesKey +
+        '" role="button" tabindex="' + tabIndex +
+        '" aria-pressed="' + (item.isSelected ? 'true' : 'false') +
+        '" aria-label="' + ariaLabel + '">'
+      );
+
+      // Transparent full-column hit target (>= 44px)
+      parts.push(
+        '<rect x="' + (padLeft + groupWidth * m + 2).toFixed(1) + '" y="' + (padTop - 16) +
+        '" width="' + Math.max(44, groupWidth - 4).toFixed(1) + '" height="' + (plotHeight + padBottom + 14) +
+        '" fill="transparent" />'
+      );
+
+      // Bar
+      parts.push(
+        '<rect x="' + barX.toFixed(1) + '" y="' + barY.toFixed(1) +
+        '" width="' + barWidth + '" height="' + barH.toFixed(1) +
+        '" fill="' + fill + '" />'
+      );
+
+      // Direct value label above bar
+      parts.push(
+        '<text x="' + centerX.toFixed(1) + '" y="' + (barY - 8).toFixed(1) +
+        '" text-anchor="middle" font-size="' + valueFontSize + '" font-weight="' + weight +
+        '" fill="' + valueColor + '" font-family="Golos Text, sans-serif">' +
+        val + '</text>'
+      );
+
+      // Month label
+      parts.push(
+        '<text x="' + centerX.toFixed(1) + '" y="' + (baselineY + 21).toFixed(1) +
+        '" text-anchor="middle" font-size="' + monthFontSize + '" font-weight="' + (item.isSelected ? '700' : '500') +
+        '" fill="' + monthColor + '" font-family="Golos Text, sans-serif">' +
+        item.label + '</text>'
+      );
+
+      // Active underline
+      if (item.isSelected) {
+        parts.push(
+          '<rect x="' + (centerX - underlineWidth / 2).toFixed(1) + '" y="' + (baselineY + 29).toFixed(1) +
+          '" width="' + underlineWidth + '" height="2.5" fill="' + (isHot ? '#FF5126' : '#191B1A') + '" />'
+        );
+      }
+
+      parts.push('</g>');
+    }
+
+    parts.push('</svg>');
+    return parts.join('');
   }
 
   function renderFlow(options) {
@@ -79,169 +263,80 @@
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     }
 
-    // Update visible numbers
+    // Update visible panel numbers & ratio
     var warmEl = document.getElementById('flow-warm-value');
     var hotEl = document.getElementById('flow-hot-value');
     var ratioEl = document.getElementById('flow-ratio-value');
     var warmMonthEl = document.getElementById('flow-warm-month');
     var hotMonthEl = document.getElementById('flow-hot-month');
+    var ratioMonthEl = document.getElementById('flow-ratio-month');
+    var liveEl = document.getElementById('flow-live');
 
     if (warmEl) warmEl.textContent = String(selected.warmPerDay);
     if (hotEl) hotEl.textContent = String(selected.hotPerDay);
     if (ratioEl) ratioEl.textContent = metrics.warmToHotRatioFormatted;
     if (warmMonthEl) warmMonthEl.textContent = selected.prepositional;
     if (hotMonthEl) hotMonthEl.textContent = selected.prepositional;
+    if (ratioMonthEl) ratioMonthEl.textContent = selected.prepositional;
+    if (liveEl) {
+      liveEl.textContent =
+        selected.label + ': ' + selected.warmPerDay + ' тёплых контактов и ' +
+        selected.hotPerDay + ' горячих заявок в день';
+    }
 
-    // Render SVG paired column chart (scale 0..200, direct labels without hover, never stacked)
-    // Dynamic viewBox tracks container CSS width so text stays 13-15 px across all viewports
-    var container = document.getElementById('flow-chart-container');
-    if (!container) return;
+    var warmWrap = document.getElementById('flow-chart-warm');
+    var hotWrap = document.getElementById('flow-chart-hot');
+    var outerWrap = document.getElementById('flow-chart-container');
+    if (!warmWrap || !hotWrap || !outerWrap) return;
 
     var prevActive = document.activeElement;
-    var preserveChartFocusMonth = opts.focusChartMonth || (
+    var preserveMonth = opts.focusChartMonth || (
       prevActive &&
-      container.contains(prevActive) &&
+      outerWrap.contains(prevActive) &&
       prevActive.getAttribute
         ? prevActive.getAttribute('data-chart-month')
         : null
     );
-
-    var rawWidth = container.getBoundingClientRect().width || container.clientWidth || 0;
-    var width = rawWidth > 0 ? Math.max(260, Math.round(rawWidth)) : 560;
-    lastFlowChartWidth = width;
-
-    var isCompact = width < 440;
-    var height = Math.round(Math.max(232, Math.min(296, 200 + width * 0.12)));
-    var tickFontSize = 13;
-    var valueFontSize = isCompact ? 14 : 15;
-    var monthFontSize = isCompact ? 14 : 15;
-    var tickGap = isCompact ? 8 : 10;
-    var padLeft = isCompact ? 42 : 46;
-    var padRight = isCompact ? 14 : 18;
-    var padTop = isCompact ? 28 : 30;
-    var padBottom = isCompact ? 44 : 46;
-    var plotWidth = width - padLeft - padRight;
-    var plotHeight = height - padTop - padBottom;
-    var baselineY = padTop + plotHeight;
-    var yMax = metrics.yAxisMax; // 200
-    var ticks = [0, 50, 100, 150, yMax];
-
-    var svgParts = [];
-    svgParts.push(
-      '<svg class="flow-chart" viewBox="0 0 ' + width + ' ' + height +
-      '" role="group" aria-label="Столбчатый график среднего ежедневного потока по месяцам (шкала 0–' +
-      yMax + ', тёплые и горячие раздельно)">'
+    var preservePanel = opts.focusChartPanel || (
+      prevActive &&
+      outerWrap.contains(prevActive) &&
+      prevActive.getAttribute
+        ? prevActive.getAttribute('data-chart-panel')
+        : null
     );
 
-    // Horizontal gridlines & Y ticks
-    for (var t = 0; t < ticks.length; t++) {
-      var tickVal = ticks[t];
-      var y = baselineY - (tickVal / yMax) * plotHeight;
-      var stroke = tickVal === 0 ? '#191B1A' : '#DDD9CE';
-      var strokeWidth = tickVal === 0 ? '1.25' : '1';
-      svgParts.push(
-        '<line x1="' + padLeft + '" y1="' + y.toFixed(1) + '" x2="' + (width - padRight) + '" y2="' + y.toFixed(1) +
-        '" stroke="' + stroke + '" stroke-width="' + strokeWidth + '" />'
-      );
-      svgParts.push(
-        '<text x="' + (padLeft - tickGap) + '" y="' + (y + 4.5).toFixed(1) +
-        '" text-anchor="end" font-size="' + tickFontSize + '" fill="#595D5A" font-family="Golos Text, sans-serif">' +
-        tickVal + '</text>'
-      );
-    }
+    var rawWidth = warmWrap.getBoundingClientRect().width || warmWrap.clientWidth || 0;
+    var panelWidth = rawWidth > 0 ? Math.max(240, Math.round(rawWidth)) : 340;
+    lastFlowPanelWidth = panelWidth;
 
-    var groupWidth = plotWidth / metrics.monthsWithDerived.length;
-    var barGap = Math.max(7, Math.min(12, Math.round(groupWidth * 0.08)));
-    var barWidth = Math.max(26, Math.min(54, Math.round(groupWidth * 0.28)));
-    var hitInset = Math.max(4, Math.min(8, Math.round(groupWidth * 0.05)));
-    var underlineWidth = Math.max(38, Math.min(52, Math.round(barWidth * 1.15)));
-    var monthLabelOffsetY = isCompact ? 24 : 26;
-    var underlineOffsetY = isCompact ? 33 : 35;
+    var maxHot = metrics.monthsWithDerived.reduce(function (acc, item) {
+      return Math.max(acc, item.hotPerDay);
+    }, 0);
+    var hotMax = Math.ceil(maxHot / 5) * 5; // 18 -> 20
 
-    for (var m = 0; m < metrics.monthsWithDerived.length; m++) {
-      var item = metrics.monthsWithDerived[m];
-      var centerX = padLeft + groupWidth * (m + 0.5);
-      var warmX = centerX - barWidth - barGap / 2;
-      var hotX = centerX + barGap / 2;
+    warmWrap.innerHTML = buildFlowPanelSvg({
+      months: metrics.monthsWithDerived,
+      width: panelWidth,
+      yMax: metrics.yAxisMax,
+      ticks: [0, Math.round(metrics.yAxisMax / 2), metrics.yAxisMax],
+      seriesKey: 'warm',
+      ariaLabel: 'Тёплые контакты в день по месяцам, шкала 0–' + metrics.yAxisMax
+    });
 
-      var warmH = (item.warmPerDay / yMax) * plotHeight;
-      var hotH = (item.hotPerDay / yMax) * plotHeight;
-      var warmY = baselineY - warmH;
-      var hotY = baselineY - hotH;
+    hotWrap.innerHTML = buildFlowPanelSvg({
+      months: metrics.monthsWithDerived,
+      width: panelWidth,
+      yMax: hotMax,
+      ticks: [0, Math.round(hotMax / 2), hotMax],
+      seriesKey: 'hot',
+      ariaLabel: 'Горячие заявки в день по месяцам, шкала 0–' + hotMax
+    });
 
-      var warmFill = item.isSelected ? '#191B1A' : '#C7C3B7';
-      var hotFill = item.isSelected ? '#FF5126' : '#E59882';
-      var labelWeight = item.isSelected ? '700' : '600';
-      var warmLabelColor = item.isSelected ? '#191B1A' : '#595D5A';
-      var hotLabelColor = item.isSelected ? '#8F2F16' : '#73534A';
-      var monthColor = item.isSelected ? '#191B1A' : '#595D5A';
-
-      var groupTabIndex = item.isSelected ? '0' : '-1';
-      var groupAriaLabel =
-        item.label + ': ' + item.warmPerDay + ' тёплых и ' + item.hotPerDay + ' горячих в день';
-      svgParts.push(
-        '<g class="flow-chart__group" data-chart-month="' + item.id +
-        '" role="button" tabindex="' + groupTabIndex +
-        '" aria-pressed="' + (item.isSelected ? 'true' : 'false') +
-        '" aria-label="' + groupAriaLabel + '">'
-      );
-
-      // Transparent hit area for clicking month directly on chart
-      svgParts.push(
-        '<rect x="' + (padLeft + groupWidth * m + hitInset).toFixed(1) + '" y="' + padTop +
-        '" width="' + (groupWidth - hitInset * 2).toFixed(1) + '" height="' + (plotHeight + padBottom) +
-        '" fill="transparent" />'
-      );
-
-      // Warm bar + direct value label
-      svgParts.push(
-        '<rect x="' + warmX.toFixed(1) + '" y="' + warmY.toFixed(1) +
-        '" width="' + barWidth + '" height="' + warmH.toFixed(1) +
-        '" fill="' + warmFill + '" />'
-      );
-      svgParts.push(
-        '<text x="' + (warmX + barWidth / 2).toFixed(1) + '" y="' + (warmY - 8).toFixed(1) +
-        '" text-anchor="middle" font-size="' + valueFontSize + '" font-weight="' + labelWeight +
-        '" fill="' + warmLabelColor + '" font-family="Golos Text, sans-serif">' +
-        item.warmPerDay + '</text>'
-      );
-
-      // Hot bar + direct value label
-      svgParts.push(
-        '<rect x="' + hotX.toFixed(1) + '" y="' + hotY.toFixed(1) +
-        '" width="' + barWidth + '" height="' + hotH.toFixed(1) +
-        '" fill="' + hotFill + '" />'
-      );
-      svgParts.push(
-        '<text x="' + (hotX + barWidth / 2).toFixed(1) + '" y="' + (hotY - 8).toFixed(1) +
-        '" text-anchor="middle" font-size="' + valueFontSize + '" font-weight="' + labelWeight +
-        '" fill="' + hotLabelColor + '" font-family="Golos Text, sans-serif">' +
-        item.hotPerDay + '</text>'
-      );
-
-      // Month label + active indicator underline
-      svgParts.push(
-        '<text x="' + centerX.toFixed(1) + '" y="' + (baselineY + monthLabelOffsetY).toFixed(1) +
-        '" text-anchor="middle" font-size="' + monthFontSize + '" font-weight="' + (item.isSelected ? '700' : '500') +
-        '" fill="' + monthColor + '" font-family="Golos Text, sans-serif">' +
-        item.label + '</text>'
-      );
-
-      if (item.isSelected) {
-        svgParts.push(
-          '<rect x="' + (centerX - underlineWidth / 2).toFixed(1) + '" y="' + (baselineY + underlineOffsetY).toFixed(1) +
-          '" width="' + underlineWidth + '" height="2.5" fill="#FF5126" />'
-        );
-      }
-
-      svgParts.push('</g>');
-    }
-
-    svgParts.push('</svg>');
-    container.innerHTML = svgParts.join('');
-
-    if (preserveChartFocusMonth) {
-      var focusTarget = container.querySelector('[data-chart-month="' + preserveChartFocusMonth + '"]');
+    if (preserveMonth) {
+      var selector = preservePanel
+        ? '[data-chart-panel="' + preservePanel + '"][data-chart-month="' + preserveMonth + '"]'
+        : '[data-chart-month="' + preserveMonth + '"]';
+      var focusTarget = outerWrap.querySelector(selector);
       if (focusTarget && typeof focusTarget.focus === 'function') {
         focusTarget.focus({ preventScroll: true });
       }
@@ -268,15 +363,24 @@
     for (var s = 0; s < metrics.stages.length; s++) {
       var stage = metrics.stages[s];
       var valEl = document.getElementById('funnel-val-' + stage.id);
-      var barEl = document.getElementById('funnel-bar-' + stage.id);
       if (valEl) valEl.textContent = stage.value + ' из ' + metrics.baseCount;
-      if (barEl) barEl.style.width = stage.pctOfBase + '%';
+
+      var warmBar = document.getElementById('funnel-bar-warm-' + stage.id);
+      var warmNum = document.getElementById('funnel-num-warm-' + stage.id);
+      var hotBar = document.getElementById('funnel-bar-hot-' + stage.id);
+      var hotNum = document.getElementById('funnel-num-hot-' + stage.id);
+
+      if (warmBar) warmBar.style.setProperty('--w', ((stage.warmValue / metrics.baseCount) * 100) + '%');
+      if (warmNum) warmNum.textContent = String(stage.warmValue);
+      if (hotBar) hotBar.style.setProperty('--w', ((stage.hotValue / metrics.baseCount) * 100) + '%');
+      if (hotNum) hotNum.textContent = String(stage.hotValue);
     }
   }
 
   function renderStaffing() {
     var calc = Data.calculateStaffing(state.shiftSize);
     var limits = SOURCE.staffing;
+    var maxHeadcount = Data.calculateStaffing(limits.maxShiftSize).headcountWithReserve;
 
     var slider = document.getElementById('staffing-slider');
     var sliderWrap = document.getElementById('slider-wrap');
@@ -300,6 +404,7 @@
       slider.setAttribute('aria-valuenow', String(calc.shiftSize));
       slider.setAttribute('aria-valuetext', calc.shiftSize + ' менеджеров в смене — ' + calc.statusLabel);
     }
+
     var shouldMoveFocusToSlider =
       (minusBtn && document.activeElement === minusBtn && calc.shiftSize <= limits.minShiftSize) ||
       (plusBtn && document.activeElement === plusBtn && calc.shiftSize >= limits.maxShiftSize) ||
@@ -309,7 +414,9 @@
     if (plusBtn) plusBtn.disabled = calc.shiftSize >= limits.maxShiftSize;
     if (resetBtn) {
       resetBtn.disabled = calc.isBaseline;
-      resetBtn.textContent = calc.isBaseline ? 'База (' + calc.baselineShiftSize + ')' : 'Сбросить к\u00A0' + calc.baselineShiftSize;
+      resetBtn.textContent = calc.isBaseline
+        ? 'База (' + calc.baselineShiftSize + ')'
+        : 'Сбросить к\u00A0' + calc.baselineShiftSize;
     }
 
     if (shouldMoveFocusToSlider && slider && typeof slider.focus === 'function') {
@@ -331,39 +438,25 @@
       ticks[i].classList.toggle('is-current', tVal === calc.shiftSize);
     }
 
-    // Live scenario KPIs
+    // Result summary card (shift -> headcount + load per person)
     var shiftSizeEl = document.getElementById('st-shift-size');
-    var shiftFormulaEl = document.getElementById('st-shift-formula');
+    var resultHcEl = document.getElementById('st-result-headcount');
     var hoursEl = document.getElementById('st-hours-per-person');
     var hoursFormulaEl = document.getElementById('st-hours-formula');
-    var capacityEl = document.getElementById('st-capacity');
-    var capacityFormulaEl = document.getElementById('st-capacity-formula');
-    var balanceLabelEl = document.getElementById('st-balance-label');
-    var balanceEl = document.getElementById('st-balance');
-    var balanceFormulaEl = document.getElementById('st-balance-formula');
 
-    if (shiftSizeEl) shiftSizeEl.textContent = calc.shiftSize + '\u00A0чел.';
-    if (shiftFormulaEl) shiftFormulaEl.textContent = calc.isBaseline ? 'базовый расчёт' : 'выбранный состав';
+    if (shiftSizeEl) {
+      shiftSizeEl.innerHTML = calc.shiftSize + '<span class="result-num__unit">\u00A0чел.</span>';
+    }
+    if (resultHcEl) {
+      resultHcEl.innerHTML = calc.headcountWithReserve + '<span class="result-num__unit">\u00A0чел.</span>';
+    }
     if (hoursEl) hoursEl.textContent = calc.hoursPerManagerHM;
     if (hoursFormulaEl) {
       hoursFormulaEl.textContent =
-        calc.hoursPerManagerFormatted + ' · ' + calc.dailyUsefulHoursRequired + ' / ' + calc.shiftSize;
-    }
-    if (capacityEl) capacityEl.textContent = calc.capacityHours + '\u00A0ч';
-    if (capacityFormulaEl) {
-      capacityFormulaEl.textContent = calc.usefulHoursPerShift + ' × ' + calc.shiftSize + '\u00A0ч за\u00A0смену';
-    }
-    if (balanceLabelEl) balanceLabelEl.textContent = calc.balanceLabel;
-    if (balanceEl) {
-      balanceEl.textContent = calc.balanceHoursFormatted;
-      balanceEl.classList.toggle('is-deficit', calc.statusKey === 'deficit');
-      balanceEl.classList.toggle('is-reserve', calc.statusKey === 'reserve');
-    }
-    if (balanceFormulaEl) {
-      balanceFormulaEl.textContent = calc.capacityHours + ' \u2212 ' + calc.dailyUsefulHoursRequired + '\u00A0ч';
+        calc.hoursPerManagerFormatted + ' = ' + calc.dailyUsefulHoursRequired + ' / ' + calc.shiftSize;
     }
 
-    // Capacity hours chart (0..84 with 48h need marker)
+    // Segmented capacity hours bar (0..84 with 48h need marker + n bricks of 7h)
     var capChart = document.getElementById('capacity-chart');
     var capResult = document.getElementById('capacity-chart-result');
     var capBar = document.getElementById('capacity-bar');
@@ -371,6 +464,11 @@
     var capDeficit = document.getElementById('cap-seg-deficit');
     var capReserve = document.getElementById('cap-seg-reserve');
     var capTarget = document.getElementById('cap-target-marker');
+    var capNeedLabel = document.getElementById('cap-need-label');
+    var capDividers = document.getElementById('cap-dividers');
+    var capacityEl = document.getElementById('st-capacity');
+    var balanceLabelEl = document.getElementById('st-balance-label');
+    var balanceEl = document.getElementById('st-balance');
 
     if (capChart) capChart.setAttribute('data-status', calc.statusKey);
     if (capResult) capResult.textContent = calc.capacityBarResult;
@@ -389,36 +487,59 @@
       capReserve.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
       capReserve.style.width = calc.capacityBarReservePct.toFixed(4) + '%';
     }
-    if (capTarget) {
-      capTarget.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
+    if (capTarget) capTarget.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
+    if (capNeedLabel) capNeedLabel.style.left = calc.capacityBarTargetPct.toFixed(4) + '%';
+
+    if (capDividers) {
+      var divParts = [];
+      for (var k = 1; k < calc.shiftSize; k++) {
+        var leftPct = ((k * calc.usefulHoursPerShift) / calc.maxCapacityHours) * 100;
+        divParts.push('<span class="capacity-bar__divider" style="left:' + leftPct.toFixed(4) + '%;"></span>');
+      }
+      capDividers.innerHTML = divParts.join('');
     }
 
-    // Headcount breakdown table
+    if (capacityEl) capacityEl.textContent = calc.capacityHours + '\u00A0ч';
+    if (balanceLabelEl) balanceLabelEl.textContent = calc.balanceLabel;
+    if (balanceEl) {
+      balanceEl.textContent = calc.balanceHoursFormatted;
+      balanceEl.classList.toggle('is-deficit', calc.statusKey === 'deficit');
+      balanceEl.classList.toggle('is-reserve', calc.statusKey === 'reserve');
+    }
+
+    // Headcount breakdown bars (common scale 0..21)
     var weeklyEl = document.getElementById('st-weekly-shifts');
     var hc6El = document.getElementById('st-headcount-6x1');
     var hc5El = document.getElementById('st-headcount-5x2');
     var hcResEl = document.getElementById('st-headcount-reserve');
+    var hc6Fill = document.getElementById('hc-fill-6x1');
+    var hc5Fill = document.getElementById('hc-fill-5x2');
+    var hcResFill = document.getElementById('hc-fill-reserve');
 
     if (weeklyEl) {
       weeklyEl.innerHTML =
         calc.weeklyPersonShifts +
-        ' <span class="stat-list__formula">(' + calc.shiftSize + ' × 7)</span>';
+        ' <span class="hc-formula">(' + calc.shiftSize + ' × 7)</span>';
     }
     if (hc6El) {
       hc6El.innerHTML =
         calc.headcount6x1 + '\u00A0чел.' +
-        ' <span class="stat-list__formula">(⌈' + calc.weeklyPersonShifts + ' / 6⌉)</span>';
+        ' <span class="hc-formula">⌈' + calc.weeklyPersonShifts + ' / 6⌉</span>';
     }
     if (hc5El) {
       hc5El.innerHTML =
         calc.headcount5x2 + '\u00A0чел.' +
-        ' <span class="stat-list__formula">(⌈' + calc.weeklyPersonShifts + ' / 5⌉)</span>';
+        ' <span class="hc-formula">⌈' + calc.weeklyPersonShifts + ' / 5⌉</span>';
     }
     if (hcResEl) {
       hcResEl.innerHTML =
         calc.headcountWithReserve + '\u00A0чел.' +
-        ' <span class="stat-list__formula">(⌈' + calc.headcount5x2 + ' × 1,2⌉)</span>';
+        ' <span class="hc-formula">⌈' + calc.headcount5x2 + ' × 1,2⌉</span>';
     }
+
+    if (hc6Fill) hc6Fill.style.width = ((calc.headcount6x1 / maxHeadcount) * 100).toFixed(4) + '%';
+    if (hc5Fill) hc5Fill.style.width = ((calc.headcount5x2 / maxHeadcount) * 100).toFixed(4) + '%';
+    if (hcResFill) hcResFill.style.width = ((calc.headcountWithReserve / maxHeadcount) * 100).toFixed(4) + '%';
   }
 
   function bindEvents() {
@@ -447,27 +568,33 @@
       });
     }
 
-    // Allow clicking & keyboard navigation on chart month columns; keep SVG viewBox synced with container width
+    // Click & keyboard navigation on both small-multiple flow charts
     var flowChartContainer = document.getElementById('flow-chart-container');
     if (flowChartContainer) {
       flowChartContainer.addEventListener('click', function (e) {
         var group = e.target.closest('[data-chart-month]');
         if (!group) return;
         state.monthId = group.getAttribute('data-chart-month');
-        renderFlow({ focusChartMonth: state.monthId });
+        renderFlow({
+          focusChartMonth: state.monthId,
+          focusChartPanel: group.getAttribute('data-chart-panel')
+        });
       });
 
       flowChartContainer.addEventListener('keydown', function (e) {
         var group = e.target.closest('[data-chart-month]');
         if (!group) return;
+        var panel = group.getAttribute('data-chart-panel');
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           state.monthId = group.getAttribute('data-chart-month');
-          renderFlow({ focusChartMonth: state.monthId });
+          renderFlow({ focusChartMonth: state.monthId, focusChartPanel: panel });
           return;
         }
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        var groups = Array.prototype.slice.call(flowChartContainer.querySelectorAll('[data-chart-month]'));
+        var panelSvg = group.closest('svg');
+        if (!panelSvg) return;
+        var groups = Array.prototype.slice.call(panelSvg.querySelectorAll('[data-chart-month]'));
         var idx = groups.indexOf(group);
         if (idx === -1) return;
         e.preventDefault();
@@ -475,14 +602,16 @@
           ? (idx + 1) % groups.length
           : (idx - 1 + groups.length) % groups.length;
         state.monthId = groups[nextIdx].getAttribute('data-chart-month');
-        renderFlow({ focusChartMonth: state.monthId });
+        renderFlow({ focusChartMonth: state.monthId, focusChartPanel: panel });
       });
 
       var handleFlowResize = function () {
-        var rawW = flowChartContainer.getBoundingClientRect().width || flowChartContainer.clientWidth || 0;
+        var warmWrap = document.getElementById('flow-chart-warm');
+        if (!warmWrap) return;
+        var rawW = warmWrap.getBoundingClientRect().width || warmWrap.clientWidth || 0;
         if (rawW <= 0) return;
-        var nextW = Math.max(260, Math.round(rawW));
-        if (nextW !== lastFlowChartWidth) {
+        var nextW = Math.max(240, Math.round(rawW));
+        if (nextW !== lastFlowPanelWidth) {
           renderFlow();
         }
       };

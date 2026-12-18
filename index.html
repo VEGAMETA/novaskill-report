@@ -45,7 +45,7 @@
   <main id="main-content">
     <!-- 1. Обложка -->
     <section class="hero" aria-labelledby="hero-title">
-      <div class="container">
+      <div class="container hero__container">
         <div class="hero__grid">
           <div class="hero__copy">
             <p class="kicker">
@@ -85,23 +85,47 @@
           </div>
         </div>
 
-        <div class="kpi-strip" aria-label="Ключевые базовые показатели">
-          <div class="kpi-strip__grid">
-            <div class="kpi-item">
-              <div class="kpi-item__value tnum" data-bind="kpi-warm-growth">+91&nbsp;%</div>
-              <div class="kpi-item__label">рост числа тёплых контактов за&nbsp;лето</div>
+        <div class="decision-panel" aria-label="Решение и базовая оценка команды">
+          <div class="decision decision--pilot">
+            <p class="decision__eyebrow">Начинаем · пилот на&nbsp;<span class="tnum" data-bind="pilot-weeks">4</span>&nbsp;недели</p>
+            <div class="decision__pilot">
+              <div class="donut" id="hero-donut" role="img" aria-label="64 % контактов приходят с 18:30 до 22:30">
+                <svg class="donut__svg" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+                  <circle class="donut__track" cx="60" cy="60" r="52"/>
+                  <circle class="donut__arc" id="hero-donut-arc" cx="60" cy="60" r="52" stroke-dasharray="209.11 326.73" transform="rotate(-90 60 60)"/>
+                </svg>
+                <span class="donut__value tnum" data-bind="hero-donut-share" aria-hidden="true">64&nbsp;%</span>
+              </div>
+              <div class="decision__copy">
+                <p class="decision__title tnum">Вечер 18:30–22:30</p>
+                <p class="decision__text">Своя команда берёт вечер, подрядчик&nbsp;— остальное время и&nbsp;пики запусков.</p>
+              </div>
             </div>
-            <div class="kpi-item">
-              <div class="kpi-item__value tnum" data-bind="kpi-median-touch">8&nbsp;ч 40&nbsp;мин</div>
-              <div class="kpi-item__label">медиана первого касания</div>
+          </div>
+
+          <div class="decision decision--team">
+            <p class="decision__eyebrow">Полный переход · ориентир</p>
+            <div class="decision__nums">
+              <div class="decision-num">
+                <span class="decision-num__value tnum" data-bind="kpi-baseline-shift">7</span>
+                <span class="decision-num__label">в&nbsp;смене при&nbsp;полном переходе</span>
+              </div>
+              <div class="decision-num">
+                <span class="decision-num__value tnum" data-bind="kpi-baseline-headcount">12</span>
+                <span class="decision-num__label">в&nbsp;штате с&nbsp;резервом <span class="tnum">20&nbsp;%</span></span>
+              </div>
             </div>
-            <div class="kpi-item">
-              <div class="kpi-item__value tnum" data-bind="kpi-baseline-shift">7</div>
-              <div class="kpi-item__label">в&nbsp;смене при&nbsp;полном переходе</div>
+          </div>
+
+          <div class="decision decision--context">
+            <p class="decision__eyebrow">Контекст лета</p>
+            <div class="context-item">
+              <span class="context-item__value tnum" data-bind="kpi-warm-growth">+91&nbsp;%</span>
+              <span class="context-item__label">рост числа тёплых контактов за&nbsp;лето</span>
             </div>
-            <div class="kpi-item">
-              <div class="kpi-item__value tnum" data-bind="kpi-baseline-headcount">12</div>
-              <div class="kpi-item__label">в&nbsp;штате с&nbsp;резервом <span class="tnum">20&nbsp;%</span></div>
+            <div class="context-item">
+              <span class="context-item__value tnum" data-bind="kpi-median-touch">8&nbsp;ч 40&nbsp;мин</span>
+              <span class="context-item__label">медиана первого касания</span>
             </div>
           </div>
         </div>
@@ -112,16 +136,14 @@
     <section class="section" id="flow" aria-labelledby="flow-title">
       <div class="container">
         <div class="section-head">
-          <div class="section-head__meta">
+          <p class="section-eyebrow">
             <span class="section-num tnum">02</span>
-            <span class="section-kicker">ПОТОК КОНТАКТОВ</span>
-          </div>
-          <div class="section-head__main">
-            <h2 id="flow-title" class="section-title">За&nbsp;лето поток почти удвоился</h2>
-            <p class="section-intro">
-              С&nbsp;июня по&nbsp;август число тёплых контактов выросло с&nbsp;<span class="tnum">92</span> до&nbsp;<span class="tnum">176</span> в&nbsp;день, горячих заявок&nbsp;— с&nbsp;<span class="tnum">9</span> до&nbsp;<span class="tnum">18</span>.
-            </p>
-          </div>
+            <span class="section-kicker">Поток контактов</span>
+          </p>
+          <h2 id="flow-title" class="section-title">За&nbsp;лето поток почти удвоился</h2>
+          <p class="section-intro">
+            С&nbsp;июня по&nbsp;август число тёплых контактов выросло с&nbsp;<span class="tnum">92</span> до&nbsp;<span class="tnum">176</span> в&nbsp;день, горячих заявок&nbsp;— с&nbsp;<span class="tnum">9</span> до&nbsp;<span class="tnum">18</span>.
+          </p>
         </div>
 
         <div class="flow-layout">
@@ -132,61 +154,64 @@
                 <button type="button" class="segmented__btn" data-month="july" aria-pressed="false">Июль</button>
                 <button type="button" class="segmented__btn is-active" data-month="august" aria-pressed="true">Август</button>
               </div>
+              <p class="flow-ratio">
+                <span class="flow-ratio__label">Тёплых на&nbsp;1&nbsp;горячую <span id="flow-ratio-month">в&nbsp;августе</span></span>
+                <strong class="flow-ratio__value tnum" id="flow-ratio-value">9,8&nbsp;:&nbsp;1</strong>
+              </p>
             </div>
 
-            <div class="flow-metrics" aria-live="polite" aria-atomic="true">
-              <div class="flow-metric">
-                <div class="flow-metric__value tnum" id="flow-warm-value">176</div>
-                <div class="flow-metric__label">тёплых в&nbsp;день <span id="flow-warm-month">в&nbsp;августе</span></div>
-              </div>
-              <div class="flow-metric">
-                <div class="flow-metric__value flow-metric__value--accent tnum" id="flow-hot-value">18</div>
-                <div class="flow-metric__label">горячих в&nbsp;день <span id="flow-hot-month">в&nbsp;августе</span></div>
-              </div>
-              <div class="flow-metric">
-                <div class="flow-metric__value tnum" id="flow-ratio-value">9,8&nbsp;:&nbsp;1</div>
-                <div class="flow-metric__label">тёплых на&nbsp;1&nbsp;горячую</div>
-              </div>
-            </div>
+            <p class="sr-only" id="flow-live" aria-live="polite" aria-atomic="true">Август: 176 тёплых контактов и 18 горячих заявок в день</p>
 
-            <div class="chart-block">
-              <div class="chart-legend" aria-hidden="true">
-                <span class="chart-legend__item">
-                  <span class="chart-legend__swatch chart-legend__swatch--warm"></span>
-                  Тёплые контакты
-                </span>
-                <span class="chart-legend__item">
-                  <span class="chart-legend__swatch chart-legend__swatch--hot"></span>
-                  Горячие заявки
-                </span>
-                <span class="chart-legend__scale">Шкала 0–200</span>
+            <div class="flow-panels" id="flow-chart-container">
+              <div class="flow-panel flow-panel--warm">
+                <div class="flow-panel__head">
+                  <div class="flow-panel__title-wrap">
+                    <h3 class="flow-panel__title">Тёплые контакты</h3>
+                    <span class="flow-panel__growth tnum" data-bind="flow-warm-growth">+91&nbsp;% за&nbsp;лето</span>
+                  </div>
+                  <div class="flow-panel__stat">
+                    <span class="flow-panel__value tnum" id="flow-warm-value">176</span>
+                    <span class="flow-panel__unit">в&nbsp;день <span id="flow-warm-month">в&nbsp;августе</span></span>
+                  </div>
+                </div>
+                <div class="flow-panel__chart" id="flow-chart-warm"></div>
               </div>
 
-              <div class="flow-chart-wrap" id="flow-chart-container">
-                <!-- SVG rendered deterministically from SOURCE_DATA -->
+              <div class="flow-panel flow-panel--hot">
+                <div class="flow-panel__head">
+                  <div class="flow-panel__title-wrap">
+                    <h3 class="flow-panel__title">Горячие заявки</h3>
+                    <span class="flow-panel__growth flow-panel__growth--hot tnum" data-bind="flow-hot-growth">+100&nbsp;% за&nbsp;лето</span>
+                  </div>
+                  <div class="flow-panel__stat">
+                    <span class="flow-panel__value flow-panel__value--hot tnum" id="flow-hot-value">18</span>
+                    <span class="flow-panel__unit">в&nbsp;день <span id="flow-hot-month">в&nbsp;августе</span></span>
+                  </div>
+                </div>
+                <div class="flow-panel__chart" id="flow-chart-hot"></div>
               </div>
             </div>
           </div>
 
-          <aside class="flow-launches" aria-labelledby="launches-title">
+          <aside class="launches" aria-labelledby="launches-title">
             <h3 id="launches-title" class="subhead">В&nbsp;дни запуска</h3>
+            <div class="launch-nums">
+              <div class="launch-num">
+                <span class="launch-num__value tnum" data-bind="launch-avg">420</span>
+                <span class="launch-num__label">контактов в&nbsp;средний день запуска</span>
+              </div>
+              <div class="launch-num">
+                <span class="launch-num__value tnum" data-bind="launch-max">690</span>
+                <span class="launch-num__label">максимум контактов за&nbsp;день</span>
+              </div>
+              <div class="launch-num launch-num--hot">
+                <span class="launch-num__value tnum" data-bind="launch-max-hot">86</span>
+                <span class="launch-num__label">максимум горячих заявок за&nbsp;день</span>
+              </div>
+            </div>
             <p class="side-note">
               Пик обычно длится два дня. На&nbsp;это время стоит заранее договориться с&nbsp;подрядчиком о&nbsp;дополнительных сменах.
             </p>
-            <dl class="stat-list">
-              <div class="stat-list__row">
-                <dt>В&nbsp;средний день запуска</dt>
-                <dd class="tnum" data-bind="launch-avg">420&nbsp;контактов</dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>Максимум контактов за&nbsp;день</dt>
-                <dd class="tnum" data-bind="launch-max">690&nbsp;контактов</dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>Максимум горячих за&nbsp;день</dt>
-                <dd class="tnum stat-list__accent" data-bind="launch-max-hot">86&nbsp;заявок</dd>
-              </div>
-            </dl>
           </aside>
         </div>
       </div>
@@ -196,97 +221,80 @@
     <section class="section" id="response" aria-labelledby="response-title">
       <div class="container">
         <div class="section-head">
-          <div class="section-head__meta">
+          <p class="section-eyebrow">
             <span class="section-num tnum">03</span>
-            <span class="section-kicker">ПЕРВАЯ РЕАКЦИЯ И НАГРУЗКА</span>
-          </div>
-          <div class="section-head__main">
-            <h2 id="response-title" class="section-title">Только <span class="tnum">6&nbsp;%</span> клиентов получают ответ за&nbsp;<span class="tnum">15</span>&nbsp;минут</h2>
-          </div>
+            <span class="section-kicker">Первая реакция и нагрузка</span>
+          </p>
+          <h2 id="response-title" class="section-title">Только <span class="tnum">6&nbsp;%</span> клиентов получают ответ за&nbsp;<span class="tnum">15</span>&nbsp;минут</h2>
         </div>
 
         <div class="response-layout">
           <div class="response-main">
-            <div class="response-auto-fact">
-              <div class="response-stat__value response-stat__value--accent tnum" data-bind="resp-auto-share">65&nbsp;%</div>
-              <p class="response-auto-fact__text">
-                На&nbsp;<span class="tnum">65&nbsp;%</span> входящих сообщений сначала отвечает только автомат. Менеджер подключается позже или&nbsp;не&nbsp;подключается вовсе.
-              </p>
-            </div>
+            <div class="speed">
+              <div class="dot-matrix" id="resp-dot-matrix" role="img" aria-label="Из 100 клиентов 6 получают ответ за 15 минут, 34 — за 3 рабочих часа, включая этих 6"></div>
 
-            <div class="cumulative-block">
-              <div class="cumulative-block__head">
-                <h3 class="subhead">Скорость первого ответа</h3>
-                <span class="cumulative-block__median">Медиана первого касания: <strong class="tnum" data-bind="resp-median">8&nbsp;ч 40&nbsp;мин</strong></span>
-              </div>
-
-              <div class="hbars" aria-label="Доли ответов за 15 минут и 3 рабочих часа">
-                <div class="hbars__axis" aria-hidden="true">
-                  <span>0&nbsp;%</span>
-                  <span>25&nbsp;%</span>
-                  <span>50&nbsp;%</span>
-                  <span>75&nbsp;%</span>
-                  <span>100&nbsp;%</span>
+              <div class="speed__legend">
+                <div class="speed-item speed-item--hot">
+                  <span class="speed-item__swatch" aria-hidden="true"></span>
+                  <span class="speed-item__value tnum" data-bind="resp-15m">6&nbsp;%</span>
+                  <span class="speed-item__label">ответ за&nbsp;15&nbsp;минут</span>
                 </div>
-
-                <div class="hbar-row">
-                  <div class="hbar-row__meta">
-                    <span class="hbar-row__label">Ответ за&nbsp;15&nbsp;минут</span>
-                    <span class="hbar-row__value hbar-row__value--accent tnum" data-bind="resp-15m">6&nbsp;%</span>
-                  </div>
-                  <div class="hbar-track">
-                    <div class="hbar-fill hbar-fill--accent" id="resp-bar-15m" style="width: 6%;"></div>
-                  </div>
+                <div class="speed-item speed-item--ink">
+                  <span class="speed-item__swatch" aria-hidden="true"></span>
+                  <span class="speed-item__value tnum" data-bind="resp-3h">34&nbsp;%</span>
+                  <span class="speed-item__label">ответ за&nbsp;3&nbsp;рабочих часа</span>
                 </div>
-
-                <div class="hbar-row">
-                  <div class="hbar-row__meta">
-                    <span class="hbar-row__label">Ответ за&nbsp;3&nbsp;рабочих часа</span>
-                    <span class="hbar-row__value tnum" data-bind="resp-3h">34&nbsp;%</span>
-                  </div>
-                  <div class="hbar-track">
-                    <div class="hbar-fill hbar-fill--ink" id="resp-bar-3h" style="width: 34%;"></div>
-                  </div>
+                <p class="speed__note">
+                  В&nbsp;<span class="tnum">34&nbsp;%</span> входят и&nbsp;те, кому ответили за&nbsp;первые <span class="tnum">15</span>&nbsp;минут.
+                </p>
+                <div class="speed-median">
+                  <span class="speed-median__value tnum" data-bind="resp-median">8&nbsp;ч 40&nbsp;мин</span>
+                  <span class="speed-median__label">медиана первого касания</span>
                 </div>
               </div>
-
-              <p class="footnote">
-                В&nbsp;<span class="tnum">34&nbsp;%</span> входят и&nbsp;те, кому ответили за&nbsp;первые <span class="tnum">15</span>&nbsp;минут.
-              </p>
             </div>
+
+            <p class="response-auto">
+              На&nbsp;<strong class="tnum" data-bind="resp-auto-share">65&nbsp;%</strong> входящих сообщений сначала отвечает только автомат. Менеджер подключается позже или&nbsp;не&nbsp;подключается вовсе.
+            </p>
           </div>
 
-          <aside class="contractor-panel" aria-labelledby="contractor-title">
+          <aside class="contractor" aria-labelledby="contractor-title">
             <h3 id="contractor-title" class="subhead">Подрядчик сейчас</h3>
 
-            <dl class="stat-list">
-              <div class="stat-list__row">
-                <dt>В&nbsp;штате</dt>
-                <dd class="tnum" data-bind="contractor-headcount">12&nbsp;чел.</dd>
+            <p class="contractor__group-title">Команда подрядчика</p>
+            <div class="contractor-grid">
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-headcount">12&nbsp;чел.</span>
+                <span class="contractor-cell__label">в&nbsp;штате</span>
               </div>
-              <div class="stat-list__row">
-                <dt>В&nbsp;смене в&nbsp;среднем</dt>
-                <dd class="tnum" data-bind="contractor-shift">9,2&nbsp;чел.</dd>
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-shift">9,2&nbsp;чел.</span>
+                <span class="contractor-cell__label">в&nbsp;смене в&nbsp;среднем</span>
               </div>
-              <div class="stat-list__row">
-                <dt>Попыток звонка на&nbsp;менеджера в&nbsp;день</dt>
-                <dd class="tnum" data-bind="contractor-calls">96</dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>Сообщений на&nbsp;менеджера в&nbsp;день</dt>
-                <dd class="tnum" data-bind="contractor-messages">118</dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>На&nbsp;телефоне с&nbsp;гудками, на&nbsp;менеджера в&nbsp;день</dt>
-                <dd class="tnum" data-bind="contractor-phone">128&nbsp;мин</dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>Активность на&nbsp;менеджера в&nbsp;день</dt>
-                <dd class="tnum" data-bind="contractor-activity">6,2&nbsp;ч</dd>
-              </div>
-            </dl>
+            </div>
 
-            <p class="contractor-panel__distinction">
+            <p class="contractor__group-title">На&nbsp;менеджера в&nbsp;день</p>
+            <div class="contractor-grid">
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-calls">96</span>
+                <span class="contractor-cell__label">попыток звонка</span>
+              </div>
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-messages">118</span>
+                <span class="contractor-cell__label">сообщений</span>
+              </div>
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-phone">128&nbsp;мин</span>
+                <span class="contractor-cell__label">на&nbsp;телефоне с&nbsp;гудками</span>
+              </div>
+              <div class="contractor-cell">
+                <span class="contractor-cell__value tnum" data-bind="contractor-activity">6,2&nbsp;ч</span>
+                <span class="contractor-cell__label">зафиксированная активность</span>
+              </div>
+            </div>
+
+            <p class="contractor__distinction">
               <span class="tnum">6,2&nbsp;ч</span>&nbsp;— зафиксированная активность у&nbsp;подрядчика. Для&nbsp;своей команды мы&nbsp;предполагаем <span class="tnum">7&nbsp;ч</span> полезной работы за&nbsp;смену.
             </p>
           </aside>
@@ -298,30 +306,25 @@
     <section class="section" id="funnel" aria-labelledby="funnel-title">
       <div class="container">
         <div class="section-head">
-          <div class="section-head__meta">
+          <p class="section-eyebrow">
             <span class="section-num tnum">04</span>
-            <span class="section-kicker">ВОРОНКА ИЗ 100</span>
-          </div>
-          <div class="section-head__main">
-            <h2 id="funnel-title" class="section-title">Горячие заявки&nbsp;— в&nbsp;первую очередь</h2>
-          </div>
+            <span class="section-kicker">Воронка из 100</span>
+          </p>
+          <h2 id="funnel-title" class="section-title">Горячие заявки&nbsp;— в&nbsp;первую очередь</h2>
         </div>
 
         <div class="funnel-layout">
           <div class="funnel-main">
             <div class="control-bar">
               <div class="segmented" role="group" aria-label="Выбор когорты воронки" id="cohort-switcher">
-                <button type="button" class="segmented__btn is-active" data-cohort="warm" aria-pressed="true">Тёплые контакты</button>
-                <button type="button" class="segmented__btn" data-cohort="hot" aria-pressed="false">Горячие заявки</button>
+                <button type="button" class="segmented__btn is-active" data-cohort="warm" aria-pressed="true"><span class="swatch swatch--warm" aria-hidden="true"></span>Тёплые контакты</button>
+                <button type="button" class="segmented__btn" data-cohort="hot" aria-pressed="false"><span class="swatch swatch--hot" aria-hidden="true"></span>Горячие заявки</button>
               </div>
             </div>
 
-            <div class="funnel-bars" id="funnel-bars" aria-live="polite" aria-atomic="true">
-              <div class="hbars__axis" aria-hidden="true">
+            <div class="funnel-bars" id="funnel-bars" data-cohort="warm" aria-live="polite" aria-atomic="true">
+              <div class="funnel-scale" aria-hidden="true">
                 <span>0</span>
-                <span>25</span>
-                <span>50</span>
-                <span>75</span>
                 <span>100</span>
               </div>
 
@@ -330,8 +333,19 @@
                   <span class="funnel-stage__label">Начали диалог</span>
                   <span class="funnel-stage__value tnum" id="funnel-val-dialog">64 из 100</span>
                 </div>
-                <div class="funnel-track">
-                  <div class="funnel-fill" id="funnel-bar-dialog" style="width: 64%;"></div>
+                <div class="pbar pbar--warm">
+                  <span class="pbar__tag">Тёплые</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-warm-dialog" style="--w: 64%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-warm-dialog">64</span>
+                  </div>
+                </div>
+                <div class="pbar pbar--hot">
+                  <span class="pbar__tag">Горячие</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-hot-dialog" style="--w: 82%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-hot-dialog">82</span>
+                  </div>
                 </div>
               </div>
 
@@ -340,28 +354,48 @@
                   <span class="funnel-stage__label">Заказ или взнос</span>
                   <span class="funnel-stage__value tnum" id="funnel-val-orderOrDeposit">18 из 100</span>
                 </div>
-                <div class="funnel-track">
-                  <div class="funnel-fill" id="funnel-bar-orderOrDeposit" style="width: 18%;"></div>
+                <div class="pbar pbar--warm">
+                  <span class="pbar__tag">Тёплые</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-warm-orderOrDeposit" style="--w: 18%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-warm-orderOrDeposit">18</span>
+                  </div>
+                </div>
+                <div class="pbar pbar--hot">
+                  <span class="pbar__tag">Горячие</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-hot-orderOrDeposit" style="--w: 61%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-hot-orderOrDeposit">61</span>
+                  </div>
                 </div>
               </div>
 
-              <div class="funnel-stage" data-stage="fullPayment14d">
+              <div class="funnel-stage funnel-stage--final" data-stage="fullPayment14d">
                 <div class="funnel-stage__head">
                   <span class="funnel-stage__label">Полная оплата за&nbsp;14&nbsp;дней</span>
                   <span class="funnel-stage__value tnum" id="funnel-val-fullPayment14d">7 из 100</span>
                 </div>
-                <div class="funnel-track">
-                  <div class="funnel-fill" id="funnel-bar-fullPayment14d" style="width: 7%;"></div>
+                <div class="pbar pbar--warm">
+                  <span class="pbar__tag">Тёплые</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-warm-fullPayment14d" style="--w: 7%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-warm-fullPayment14d">7</span>
+                  </div>
+                </div>
+                <div class="pbar pbar--hot">
+                  <span class="pbar__tag">Горячие</span>
+                  <div class="pbar__track">
+                    <div class="pbar__fill" id="funnel-bar-hot-fullPayment14d" style="--w: 43%;"></div>
+                    <span class="pbar__val tnum" id="funnel-num-hot-fullPayment14d">43</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
           <aside class="funnel-takeaway" aria-label="Вывод по приоритету когорт">
-            <div class="funnel-takeaway__ratio">
-              <span class="funnel-takeaway__num tnum" data-bind="funnel-multiplier">6,1×</span>
-              <span class="funnel-takeaway__desc">За&nbsp;<span class="tnum">14</span>&nbsp;дней полностью оплачивают курс <span class="tnum">43</span>&nbsp;из&nbsp;<span class="tnum">100</span> горячих заявителей и&nbsp;<span class="tnum">7</span>&nbsp;из&nbsp;<span class="tnum">100</span> тёплых контактов.</span>
-            </div>
+            <span class="funnel-takeaway__num tnum" data-bind="funnel-multiplier">6,1×</span>
+            <p class="funnel-takeaway__desc">За&nbsp;<span class="tnum">14</span>&nbsp;дней полностью оплачивают курс <span class="tnum">43</span>&nbsp;из&nbsp;<span class="tnum">100</span> горячих заявителей и&nbsp;<span class="tnum">7</span>&nbsp;из&nbsp;<span class="tnum">100</span> тёплых контактов.</p>
           </aside>
         </div>
       </div>
@@ -371,170 +405,160 @@
     <section class="section section--dark" id="staffing" aria-labelledby="staffing-title">
       <div class="container">
         <div class="section-head section-head--dark">
-          <div class="section-head__meta">
+          <p class="section-eyebrow">
             <span class="section-num tnum">05</span>
-            <span class="section-kicker section-kicker--dark">МОДЕЛЬ ШТАТА</span>
+            <span class="section-kicker section-kicker--dark">Модель штата</span>
+          </p>
+          <h2 id="staffing-title" class="section-title">Сколько менеджеров нужно в&nbsp;смене?</h2>
+          <p class="section-intro section-intro--dark">
+            Считаем весь дневной объём работы&nbsp;— <strong class="tnum">48</strong>&nbsp;полезных часов. На&nbsp;одного менеджера приходится до&nbsp;<span class="tnum">7</span>&nbsp;часов за&nbsp;смену.
+          </p>
+        </div>
+
+        <div class="staffing-grid">
+          <div class="staffing-controls">
+            <div class="staffing-controls__header">
+              <label for="staffing-slider" class="staffing-controls__label">
+                Менеджеров в&nbsp;смене: <span class="staffing-controls__value tnum" id="staffing-selected-value">7</span>
+              </label>
+              <div class="staffing-controls__status-wrap">
+                <span class="staffing-status" id="staffing-status" data-status="balance">Баланс</span>
+                <button type="button" class="staffing-reset" id="staffing-reset" disabled>База (7)</button>
+              </div>
+            </div>
+
+            <div class="slider-row">
+              <button
+                type="button"
+                class="stepper-btn"
+                id="staffing-minus"
+                aria-label="Уменьшить число менеджеров в смене"
+              >&minus;</button>
+
+              <div class="slider-wrap" id="slider-wrap" style="--slider-progress: 0.375;">
+                <div class="slider-input-area">
+                  <div class="slider-track-layer" aria-hidden="true">
+                    <div class="slider-track-bg"></div>
+                    <div class="slider-track-fill" id="slider-track-fill"></div>
+                  </div>
+                  <input
+                    type="range"
+                    id="staffing-slider"
+                    class="staffing-slider"
+                    min="4"
+                    max="12"
+                    step="1"
+                    value="7"
+                    aria-valuemin="4"
+                    aria-valuemax="12"
+                    aria-valuenow="7"
+                    aria-valuetext="7 менеджеров в смене — Баланс"
+                  >
+                </div>
+                <div class="slider-ticks" aria-hidden="true" id="slider-ticks">
+                  <span data-tick="4" style="--pos: 0;">4</span>
+                  <span data-tick="5" style="--pos: 0.125;">5</span>
+                  <span data-tick="6" style="--pos: 0.25;">6</span>
+                  <span data-tick="7" style="--pos: 0.375;" class="is-baseline is-current">7<small>база</small></span>
+                  <span data-tick="8" style="--pos: 0.5;">8</span>
+                  <span data-tick="9" style="--pos: 0.625;">9</span>
+                  <span data-tick="10" style="--pos: 0.75;">10</span>
+                  <span data-tick="11" style="--pos: 0.875;">11</span>
+                  <span data-tick="12" style="--pos: 1;">12</span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="stepper-btn"
+                id="staffing-plus"
+                aria-label="Увеличить число менеджеров в смене"
+              >+</button>
+            </div>
+
+            <p class="staffing-status-summary" id="staffing-summary" aria-live="polite">
+              Семь менеджеров справятся за&nbsp;смену. Останется один час на&nbsp;всю команду.
+            </p>
           </div>
-          <div class="section-head__main">
-            <h2 id="staffing-title" class="section-title">Сколько менеджеров нужно в&nbsp;смене?</h2>
-            <p class="section-intro section-intro--dark">
-              Считаем весь дневной объём работы&nbsp;— <strong class="tnum">48</strong>&nbsp;полезных часов. На&nbsp;одного менеджера приходится до&nbsp;<span class="tnum">7</span>&nbsp;часов за&nbsp;смену.
+
+          <div class="staffing-result" aria-live="polite" aria-atomic="true">
+            <div class="result-nums">
+              <div class="result-num">
+                <span class="result-num__value tnum" id="st-shift-size">7<span class="result-num__unit">&nbsp;чел.</span></span>
+                <span class="result-num__label">в&nbsp;смене ежедневно</span>
+              </div>
+              <span class="result-arrow" aria-hidden="true">→</span>
+              <div class="result-num result-num--accent">
+                <span class="result-num__value tnum" id="st-result-headcount">12<span class="result-num__unit">&nbsp;чел.</span></span>
+                <span class="result-num__label">в&nbsp;штате с&nbsp;резервом <span class="tnum">20&nbsp;%</span></span>
+              </div>
+            </div>
+            <p class="result-load">
+              Нагрузка на&nbsp;менеджера: <strong class="tnum" id="st-hours-per-person">6&nbsp;ч 51&nbsp;мин</strong>
+              <span class="result-load__formula tnum" id="st-hours-formula">6,86&nbsp;ч = 48 / 7</span>
             </p>
           </div>
         </div>
 
-        <div class="staffing-controls">
-          <div class="staffing-controls__header">
-            <label for="staffing-slider" class="staffing-controls__label">
-              Менеджеров в&nbsp;смене: <span class="staffing-controls__value tnum" id="staffing-selected-value">7</span>
-            </label>
-            <div class="staffing-controls__status-wrap">
-              <span class="staffing-status" id="staffing-status" data-status="balance">Баланс</span>
-              <button type="button" class="staffing-reset" id="staffing-reset" disabled>База (7)</button>
+        <div class="capacity-chart" id="capacity-chart" data-status="balance">
+          <div class="capacity-chart__head">
+            <h3 class="subhead subhead--dark capacity-chart__title">Часов за&nbsp;смену</h3>
+            <span class="capacity-chart__result tnum" id="capacity-chart-result">49&nbsp;ч при&nbsp;норме 48</span>
+          </div>
+
+          <div class="capacity-bar" role="img" id="capacity-bar" aria-label="Часов за смену: 49 ч при норме 48 по шкале 0–84">
+            <span class="capacity-bar__need tnum" id="cap-need-label" style="left: 57.1429%;" aria-hidden="true">норма 48&nbsp;ч</span>
+            <div class="capacity-bar__track">
+              <div class="capacity-bar__seg capacity-bar__seg--covered" id="cap-seg-covered" style="width: 57.1429%;"></div>
+              <div class="capacity-bar__seg capacity-bar__seg--deficit" id="cap-seg-deficit" style="left: 57.1429%; width: 0%;"></div>
+              <div class="capacity-bar__seg capacity-bar__seg--reserve" id="cap-seg-reserve" style="left: 57.1429%; width: 1.1905%;"></div>
+              <div class="capacity-bar__dividers" id="cap-dividers" aria-hidden="true"></div>
+            </div>
+            <div class="capacity-bar__target" id="cap-target-marker" style="left: 57.1429%;" aria-hidden="true"></div>
+            <div class="capacity-bar__scale tnum" aria-hidden="true">
+              <span>0</span>
+              <span>84&nbsp;ч</span>
             </div>
           </div>
 
-          <div class="slider-row">
-            <button
-              type="button"
-              class="stepper-btn"
-              id="staffing-minus"
-              aria-label="Уменьшить число менеджеров в смене"
-            >&minus;</button>
+          <div class="capacity-chart__foot">
+            <span class="capacity-chart__key">
+              <span class="capacity-chart__brick" aria-hidden="true"></span>
+              <span>1&nbsp;менеджер = <span class="tnum">7</span>&nbsp;ч · ёмкость <strong class="tnum" id="st-capacity">49&nbsp;ч</strong></span>
+            </span>
+            <span class="capacity-chart__balance">
+              <span id="st-balance-label">Запас за&nbsp;смену</span>
+              <strong class="tnum" id="st-balance">+1&nbsp;ч</strong>
+            </span>
+          </div>
+        </div>
 
-            <div class="slider-wrap" id="slider-wrap" style="--slider-progress: 0.375;">
-              <div class="slider-input-area">
-                <div class="slider-track-layer" aria-hidden="true">
-                  <div class="slider-track-bg"></div>
-                  <div class="slider-track-fill" id="slider-track-fill"></div>
-                </div>
-                <input
-                  type="range"
-                  id="staffing-slider"
-                  class="staffing-slider"
-                  min="4"
-                  max="12"
-                  step="1"
-                  value="7"
-                  aria-valuemin="4"
-                  aria-valuemax="12"
-                  aria-valuenow="7"
-                  aria-valuetext="7 менеджеров в смене — Баланс"
-                >
+        <div class="staffing-bottom">
+          <div class="headcount">
+            <div class="headcount__head">
+              <h3 class="subhead subhead--dark">Штат для&nbsp;выбранного состава</h3>
+              <p class="headcount__weekly">Человеко-смен в&nbsp;неделю: <strong class="tnum" id="st-weekly-shifts">49 <span class="hc-formula">(7 × 7)</span></strong></p>
+            </div>
+            <div class="hc-rows" id="hc-rows">
+              <div class="hc-row">
+                <span class="hc-row__label">График 6/1</span>
+                <div class="hc-row__track"><div class="hc-row__fill" id="hc-fill-6x1" style="width: 42.8571%;"></div></div>
+                <span class="hc-row__value tnum" id="st-headcount-6x1">9&nbsp;чел. <span class="hc-formula">⌈49 / 6⌉</span></span>
               </div>
-              <div class="slider-ticks" aria-hidden="true" id="slider-ticks">
-                <span data-tick="4" style="--pos: 0;">4</span>
-                <span data-tick="5" style="--pos: 0.125;">5</span>
-                <span data-tick="6" style="--pos: 0.25;">6</span>
-                <span data-tick="7" style="--pos: 0.375;" class="is-baseline is-current">7<small>база</small></span>
-                <span data-tick="8" style="--pos: 0.5;">8</span>
-                <span data-tick="9" style="--pos: 0.625;">9</span>
-                <span data-tick="10" style="--pos: 0.75;">10</span>
-                <span data-tick="11" style="--pos: 0.875;">11</span>
-                <span data-tick="12" style="--pos: 1;">12</span>
+              <div class="hc-row">
+                <span class="hc-row__label">График 5/2</span>
+                <div class="hc-row__track"><div class="hc-row__fill" id="hc-fill-5x2" style="width: 47.619%;"></div></div>
+                <span class="hc-row__value tnum" id="st-headcount-5x2">10&nbsp;чел. <span class="hc-formula">⌈49 / 5⌉</span></span>
+              </div>
+              <div class="hc-row hc-row--accent">
+                <span class="hc-row__label">5/2 + резерв <span class="tnum">20&nbsp;%</span></span>
+                <div class="hc-row__track"><div class="hc-row__fill" id="hc-fill-reserve" style="width: 57.1429%;"></div></div>
+                <span class="hc-row__value tnum" id="st-headcount-reserve">12&nbsp;чел. <span class="hc-formula">⌈10 × 1,2⌉</span></span>
               </div>
             </div>
-
-            <button
-              type="button"
-              class="stepper-btn"
-              id="staffing-plus"
-              aria-label="Увеличить число менеджеров в смене"
-            >+</button>
-          </div>
-
-          <p class="staffing-status-summary" id="staffing-summary" aria-live="polite">
-            Семь менеджеров справятся за&nbsp;смену. Останется один час на&nbsp;всю команду.
-          </p>
-        </div>
-
-        <div class="staffing-kpis" aria-live="polite" aria-atomic="true">
-          <div class="staffing-kpi">
-            <div class="staffing-kpi__label">В&nbsp;смене ежедневно</div>
-            <div class="staffing-kpi__value tnum" id="st-shift-size">7&nbsp;чел.</div>
-            <div class="staffing-kpi__sub" id="st-shift-formula">базовый расчёт</div>
-          </div>
-
-          <div class="staffing-kpi">
-            <div class="staffing-kpi__label">Нагрузка за&nbsp;смену</div>
-            <div class="staffing-kpi__value tnum" id="st-hours-per-person">6&nbsp;ч 51&nbsp;мин</div>
-            <div class="staffing-kpi__sub tnum" id="st-hours-formula">6,86&nbsp;ч · 48 / 7</div>
-          </div>
-
-          <div class="staffing-kpi">
-            <div class="staffing-kpi__label">Ёмкость смены</div>
-            <div class="staffing-kpi__value tnum" id="st-capacity">49&nbsp;ч</div>
-            <div class="staffing-kpi__sub tnum" id="st-capacity-formula">7 × 7&nbsp;ч за&nbsp;смену</div>
-          </div>
-
-          <div class="staffing-kpi">
-            <div class="staffing-kpi__label" id="st-balance-label">Запас за&nbsp;смену</div>
-            <div class="staffing-kpi__value tnum" id="st-balance">+1&nbsp;ч</div>
-            <div class="staffing-kpi__sub tnum" id="st-balance-formula">49 &minus; 48&nbsp;ч</div>
-          </div>
-        </div>
-
-        <div class="staffing-details">
-          <div class="staffing-table-wrap">
-            <h3 class="subhead subhead--dark">Штат для&nbsp;выбранного состава</h3>
-            <dl class="stat-list stat-list--dark">
-              <div class="stat-list__row">
-                <dt>Человеко-смен в&nbsp;неделю</dt>
-                <dd class="tnum" id="st-weekly-shifts">49 <span class="stat-list__formula">(7 × 7)</span></dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>График 6/1 (6&nbsp;смен)</dt>
-                <dd class="tnum" id="st-headcount-6x1">9&nbsp;чел. <span class="stat-list__formula">(⌈49 / 6⌉)</span></dd>
-              </div>
-              <div class="stat-list__row">
-                <dt>График 5/2 (5&nbsp;смен)</dt>
-                <dd class="tnum" id="st-headcount-5x2">10&nbsp;чел. <span class="stat-list__formula">(⌈49 / 5⌉)</span></dd>
-              </div>
-              <div class="stat-list__row stat-list__row--highlight">
-                <dt>Штат 5/2 с&nbsp;резервом +20&nbsp;%</dt>
-                <dd class="tnum" id="st-headcount-reserve">12&nbsp;чел. <span class="stat-list__formula">(⌈10 × 1,2⌉)</span></dd>
-              </div>
-            </dl>
           </div>
 
           <div class="staffing-notes">
-            <div class="capacity-chart" id="capacity-chart" data-status="balance" aria-live="polite">
-              <div class="capacity-chart__head">
-                <h3 class="subhead subhead--dark capacity-chart__title">Часов за&nbsp;смену</h3>
-                <span class="capacity-chart__result tnum" id="capacity-chart-result">49&nbsp;ч при&nbsp;норме 48</span>
-              </div>
-
-              <div class="capacity-bar" role="img" id="capacity-bar" aria-label="Часов за смену: 49 ч при норме 48 по шкале 0–84">
-                <div class="capacity-bar__track">
-                  <div class="capacity-bar__seg capacity-bar__seg--covered" id="cap-seg-covered" style="width: 57.14%;"></div>
-                  <div class="capacity-bar__seg capacity-bar__seg--deficit" id="cap-seg-deficit" style="left: 57.14%; width: 0%;"></div>
-                  <div class="capacity-bar__seg capacity-bar__seg--reserve" id="cap-seg-reserve" style="left: 57.14%; width: 1.19%;"></div>
-                </div>
-                <div class="capacity-bar__target" id="cap-target-marker" style="left: 57.14%;" aria-hidden="true"></div>
-              </div>
-
-              <div class="capacity-bar__scale tnum" aria-hidden="true">
-                <span class="capacity-bar__tick capacity-bar__tick--start">0</span>
-                <span class="capacity-bar__tick capacity-bar__tick--target" style="left: 57.14%;">48&nbsp;ч</span>
-                <span class="capacity-bar__tick capacity-bar__tick--end">84</span>
-              </div>
-
-              <div class="capacity-chart__legend" aria-hidden="true">
-                <span class="capacity-chart__legend-item">
-                  <span class="capacity-chart__swatch capacity-chart__swatch--covered"></span>
-                  Фактическая ёмкость
-                </span>
-                <span class="capacity-chart__legend-item capacity-chart__legend-item--deficit" id="cap-legend-deficit">
-                  <span class="capacity-chart__swatch capacity-chart__swatch--deficit"></span>
-                  Нехватка до&nbsp;48&nbsp;ч
-                </span>
-                <span class="capacity-chart__legend-item capacity-chart__legend-item--reserve" id="cap-legend-reserve">
-                  <span class="capacity-chart__swatch capacity-chart__swatch--reserve"></span>
-                  Резерв сверх&nbsp;48&nbsp;ч
-                </span>
-              </div>
-            </div>
-
             <p class="staffing-caveat">
               Штат округляем вверх. Резерв <span class="tnum">20&nbsp;%</span> заложен на&nbsp;отпуска, болезни и&nbsp;пики. Даже с&nbsp;резервом на&nbsp;запуске до&nbsp;<span class="tnum">690</span>&nbsp;контактов может понадобиться помощь подрядчика. Расчёт относится ко&nbsp;всему отделу.
             </p>
@@ -562,50 +586,60 @@
     <section class="section section--recommendation" id="recommendation" aria-labelledby="recommendation-title">
       <div class="container">
         <div class="section-head">
-          <div class="section-head__meta">
+          <p class="section-eyebrow">
             <span class="section-num tnum">06</span>
-            <span class="section-kicker">РЕКОМЕНДАЦИЯ</span>
-          </div>
-          <div class="section-head__main">
-            <h2 id="recommendation-title" class="section-title">Проверить вечернюю смену за&nbsp;четыре недели</h2>
-          </div>
+            <span class="section-kicker">Рекомендация</span>
+          </p>
+          <h2 id="recommendation-title" class="section-title">Проверить вечернюю смену за&nbsp;четыре недели</h2>
         </div>
 
-        <ol class="action-plan">
-          <li class="action-plan__item">
-            <span class="action-plan__step tnum">01</span>
-            <div class="action-plan__body">
-              <h3 class="action-plan__title">Передать вечера своей команде.</h3>
-              <p class="action-plan__text">
+        <div class="timeline" id="pilot-timeline">
+          <div class="timeline__bar" aria-hidden="true">
+            <div class="timeline__seg timeline__seg--pilot"><span class="tnum" id="timeline-pilot-label">4 недели пилота</span></div>
+            <div class="timeline__seg timeline__seg--wait"><span class="tnum" id="timeline-wait-label">14 дней</span></div>
+            <div class="timeline__seg timeline__seg--decision"><span>Решение</span></div>
+          </div>
+
+          <ol class="timeline__steps">
+            <li class="timeline__step timeline__step--pilot">
+              <span class="timeline__num tnum">01</span>
+              <h3 class="timeline__title">Передать вечера своей команде.</h3>
+              <p class="timeline__text">
                 С&nbsp;<span class="tnum">18:30</span> до&nbsp;<span class="tnum">22:30</span> в&nbsp;первую очередь отвечаем на&nbsp;горячие заявки. Днём и&nbsp;на&nbsp;пиках запуска помогает подрядчик.
               </p>
-            </div>
-          </li>
-
-          <li class="action-plan__item">
-            <span class="action-plan__step tnum">02</span>
-            <div class="action-plan__body">
-              <h3 class="action-plan__title">Сравнить похожие смены.</h3>
-              <p class="action-plan__text">
+            </li>
+            <li class="timeline__step timeline__step--wait">
+              <span class="timeline__num tnum">02</span>
+              <h3 class="timeline__title">Сравнить похожие смены.</h3>
+              <p class="timeline__text">
                 Подождём <span class="tnum">14</span>&nbsp;дней после пилота, чтобы учесть последние оплаты. Для&nbsp;каждой группы сравним долю ответов за&nbsp;<span class="tnum">15</span>&nbsp;минут, медиану первого касания и&nbsp;долю полных оплат за&nbsp;<span class="tnum">14</span>&nbsp;дней.
               </p>
-            </div>
-          </li>
-
-          <li class="action-plan__item">
-            <span class="action-plan__step tnum">03</span>
-            <div class="action-plan__body">
-              <h3 class="action-plan__title">Принять решение о&nbsp;найме.</h3>
-              <p class="action-plan__text">
+            </li>
+            <li class="timeline__step timeline__step--decision">
+              <span class="timeline__num tnum">03</span>
+              <h3 class="timeline__title">Принять решение о&nbsp;найме.</h3>
+              <p class="timeline__text">
                 Расширим команду, если ответы ускорятся, доля оплат не&nbsp;снизится, а&nbsp;расходы окажутся оправданными по&nbsp;сравнению с&nbsp;подрядчиком.
               </p>
-            </div>
-          </li>
-        </ol>
+            </li>
+          </ol>
+        </div>
 
-        <p class="recommendation-summary">
-          Для&nbsp;полного перехода&nbsp;— <strong class="tnum">7</strong>&nbsp;человек в&nbsp;смене и&nbsp;<strong class="tnum">12</strong>&nbsp;в&nbsp;штате с&nbsp;резервом. Размер вечерней команды уточним по&nbsp;фактической нагрузке.
-        </p>
+        <div class="scope">
+          <div class="scope__cell scope__cell--pilot">
+            <p class="scope__eyebrow">Пилот</p>
+            <p class="scope__main tnum">Вечер 18:30–22:30</p>
+            <p class="scope__text">Размер вечерней команды уточним по&nbsp;фактической нагрузке.</p>
+          </div>
+          <div class="scope__cell scope__cell--full">
+            <p class="scope__eyebrow">Полный переход</p>
+            <p class="scope__main">
+              <span class="scope__num tnum">7</span><span class="scope__unit">в&nbsp;смене</span>
+              <span class="scope__num tnum">12</span><span class="scope__unit">в&nbsp;штате</span>
+            </p>
+            <p class="scope__text">Для&nbsp;полного перехода&nbsp;— <strong class="tnum">7</strong>&nbsp;человек в&nbsp;смене и&nbsp;<strong class="tnum">12</strong>&nbsp;в&nbsp;штате с&nbsp;резервом.</p>
+          </div>
+        </div>
       </div>
     </section>
   </main>
